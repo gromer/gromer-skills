@@ -33,6 +33,10 @@ Don't wait this way on the owner's testing. Once the testing thread reports that
 
 Use `functions.request_user_input_async` with one question for each thing you need answered, each with its choices as `options`. If that tool isn't there, ask in plain chat as one numbered list.
 
+## Test-build credential boundary
+
+When you copy stage 3 testing instructions into a testing brief, keep `SKILL.md`'s credential boundary intact: PR test builds use isolated, test-scoped credentials only. Never copy production credentials into test setup, and if suitable test credentials are unavailable, stop setup and report what is needed from the owner.
+
 ## Show a form
 
 Copy this part into the testing session's brief.

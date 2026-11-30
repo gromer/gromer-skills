@@ -78,7 +78,7 @@ Do this once for each work repo, and keep the facts per repository.
    Below, `<base>` is that repository's default branch and `<owner>/<repo>` is the work repo unless it says issue repo. Name the repository in every `gh` command: `-R <owner>/<repo>` for `gh pr` and `gh issue`, and `repos/<owner>/<repo>/...` in `gh api` paths. Don't use the `{owner}/{repo}` placeholders: `gh` fills them from the current folder, which may be a different repository.
 2. Read the work repo's instruction files (`AGENTS.md`, `CLAUDE.md`, and the docs they point to, in its local clone) and collect the **project facts**. When the issue repo is different, read its instruction files too: the owner's rules there also apply, but the work repo's files win on anything about the work repo. You'll put the facts in the briefs:
    - **Tests:** the commands for each test suite, any one-time setup, and how to keep one session's test run from touching another's or the owner's running app.
-   - **Running a test copy:** how to run a PR's build next to whatever the owner already has running, how to load a copy of the owner's data into it, how each of the owner's devices reaches it, and how to remove it afterwards.
+   - **Running a test copy:** how to run a PR's build next to whatever the owner already has running, how to load a copy of the owner's data into it, how each of the owner's devices reaches it, how to remove it afterwards, which isolated test-scoped credentials to use, and what to do if they are unavailable.
    - **What must never be touched** without the owner's yes (for example, their real app, database or files).
    - **Review look-fors:** what a reviewer should check in this project beyond the general list in stage 2.
    - **The owner's rules for the project:** product rules, naming, what's low priority, what to leave out of testing.
@@ -161,7 +161,8 @@ Its brief:
     - For both of those: never stop, rebuild, migrate or write to the owner's real app or data. Never put a test copy on a public address without a login in front of it.
     - **Real data:** the PR's changes will run on the owner's real data. Before anything runs, tell the owner that plainly and get their yes in that session. Then take a backup and tell the owner where it is. Only then run the PR's build.
   - **If it doesn't,** just run the PR's build so the owner can try it.
-  - Reuse the owner's existing local settings and secrets where the project facts say to, without printing secret values.
+  - Use only isolated, test-scoped credentials for the PR test build. Never copy production credentials into the test setup, and never read secret values into agent context or tool output.
+  - If suitable test-scoped credentials are unavailable, stop test setup and report exactly what credentials or access are still needed from the owner.
   - Tell the owner how to reach the build on each device they test on, and make clear it's the test copy, not their real app.
 - **Build one ordered checklist** from the issue's check-off steps and the PR description, plus anything the acceptance criteria need that the steps miss. Write each step for what's actually in the test data. With empty data, start with setup steps that add what the later steps need. Leave out anything tests already cover, and anything the owner's rules say not to test.
 - **Show it as a form.** Copy the "Show a form" part of your app guide into the brief, word for word: the testing session hasn't read this skill. Whatever the app, each step must be self-contained: the setup note (where, which device), the numbered actions, a "Look for" line, a Pass / Fail / Skip answer, and room for a comment. Keep the chat text around the form short.

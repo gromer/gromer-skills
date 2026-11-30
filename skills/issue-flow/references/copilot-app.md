@@ -38,6 +38,10 @@ Don't wait on the owner's testing. Once the testing session reports that its bui
 
 Use one `ask_user` call for all the questions in step 0. Its `requestedSchema` has one property for each question, with the choices as an `enum`.
 
+## Test-build credential boundary
+
+When you copy stage 3 testing instructions into a testing brief, keep `SKILL.md`'s credential boundary intact: PR test builds use isolated, test-scoped credentials only. Never copy production credentials into test setup, and if suitable test credentials are unavailable, stop setup and report what is needed from the owner.
+
 ## Show a form
 
 Copy this part into the testing session's brief.
