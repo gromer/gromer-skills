@@ -13,7 +13,9 @@ scripts that check and package them.
 ## Commands
 
 The scripts need `yq` (the Go one by mikefarah, v4 or later, not the Python
-wrapper) and `jq`. On macOS: `brew install yq jq`.
+wrapper) and `jq`. On macOS: `brew install yq jq`. `package.sh` also needs
+`git`, `test-package.sh` also needs `unzip`, and `gh skill` needs GitHub CLI
+2.90 or later.
 
 ```bash
 ./scripts/validate.sh                 # check the manifest and every skill
@@ -53,9 +55,10 @@ upload (`name`, `description`, `license`, `compatibility`, `metadata`,
 skill is valid. So a rule about which frontmatter can be uploaded belongs in
 `validate.sh`, not `package.sh`.
 
-`package.sh` skips two more kinds of skill on its own, because they are about
-what git holds and not about frontmatter: one whose `SKILL.md` is a symbolic
-link, and one with nothing committed.
+`package.sh` skips three more kinds of skill on its own, because they are
+about what git holds and not about frontmatter: one whose `SKILL.md` is a
+symbolic link, one whose folder under `skills/` is itself a symbolic link, and
+one with nothing committed.
 
 `package.sh` zips each skill from `HEAD` with `git archive`, not from the
 working tree. Uncommitted changes are not in the zip, and it won't run outside
@@ -79,10 +82,12 @@ can't be uploaded, so releases currently carry no zip.
   a case if a raw message from bash, jq or yq gets through, so catch tool
   errors and reword them. Exit-2 messages may also have `usage: ` lines, and
   indented continuation lines under an `error: ` or `usage: ` line.
-- In `validate.sh` and `package.sh`, exit 1 means a problem was found in what
-  was checked, and exit 2 means the script couldn't run (bad usage, missing
-  tool). The two test scripts exit 1 for any failure, including when they
-  can't make their temporary folder.
+- In `validate.sh`, exit 1 means a problem was found in what was checked. In
+  `package.sh`, exit 1 means only that the last commit has no skill: a skill
+  that `validate.sh` finds an error in is skipped with a line saying why, and
+  the exit is still 0. In both, exit 2 means the script couldn't run (bad
+  usage, missing tool). The two test scripts exit 1 for any failure, including
+  when they can't make their temporary folder.
 - Tests build each case as a small repository in a temporary folder, starting
   from `new_repo` in `scripts/test-helpers.sh` and changing one thing. They
   write nothing inside this repository. A new rule in `validate.sh` or
@@ -95,7 +100,8 @@ can't be uploaded, so releases currently carry no zip.
   and hyphens, at most 64 characters, with no hyphen at the start or end and
   no two hyphens in a row.
 - Tools decide whether to load a skill from `description` alone, so lead with
-  the main use and the words someone would use to ask for it.
+  the main use and the words someone would use to ask for it. It can't be
+  empty or longer than 1024 characters.
 - Keep `license: MIT` in the frontmatter. Installs and zips carry only the
   skill's folder, so the repository's `LICENSE` doesn't travel with it.
 - Add a frontmatter key outside the six above only when a tool needs it, since
