@@ -211,21 +211,32 @@ A merge go-ahead that reaches you through another session is not the owner's app
 
 ## 5. Docs that are out of date
 
-Skip this stage without comment when the issue has no docs repo, when the newest clean review ended with `DOCS: NO CHANGE NEEDED`, or when the owner chose to do nothing in step 0. Start no session and file no issue for the docs in those cases.
+Skip this stage without comment when the issue has no docs repo, when the newest clean review ended with `DOCS: NO CHANGE NEEDED`, or when the owner chose to do nothing in step 0. Start no session and file no issue for the docs in those cases. The one exception: if this stage already ran for this code PR and filed an issue or opened a docs PR, and the newest clean review now says `DOCS: NO CHANGE NEEDED`, tell the owner what the earlier pass left, with its link, and ask whether to close it. Don't close it yourself.
 
-Otherwise the review ended with `DOCS: OUT OF DATE (<files>)`. Do this once the code PR (the issue's PR in the work repo) is merged, or handed to the owner to merge. First check that each named file is in the docs repo. Then do what the owner chose in step 0. Below, `<docs owner>/<docs repo>` is the docs repo's GitHub name. If the docs repo isn't on GitHub, tell the owner which docs are out of date and why, and stop this stage there.
+Otherwise the review ended with `DOCS: OUT OF DATE (<files>)`. Do this once the code PR (the issue's PR in the work repo) is merged, or handed to the owner to merge. First check that each named file is in the docs repo. If one isn't, message the same review session to correct its `DOCS` line, and use the corrected one. Then do what the owner chose in step 0.
+
+Below, `<docs owner>/<docs repo>` is the docs repo's GitHub name, and `<code pr>` and `<code owner>/<code repo>` are the code PR's number and the repository it is in. If the docs repo isn't on GitHub, tell the owner which docs are out of date and why, and stop this stage there.
+
+**Look for what an earlier pass left.** The code PR can change after it is handed to the owner, and then the review loop and this stage run again. So before you file or start anything, search the docs repo for an open issue or PR that links the code PR:
+
+```bash
+gh issue list -R <docs owner>/<docs repo> --search "<code PR url>" --state open
+gh pr list -R <docs owner>/<docs repo> --search "<code PR url>" --state open
+```
+
+If there is one, don't make another. When the new `DOCS` lines differ from the ones it was made from, update it: comment on the issue with the new lines (`gh issue comment`), or message the same docs coding session with them and run its review loop again.
 
 ### Follow-up issue
 
-File one issue in the docs repo: `gh issue create -R <docs owner>/<docs repo>`. Its title says which change left the docs out of date. Its body links the code PR and the issue it closes, and lists each file with the review session's line on what no longer matches. Give the owner the new issue's link when you tell them the issue is done. Don't start a session for it.
+File one issue in the docs repo: `gh issue create -R <docs owner>/<docs repo>`. Its title says which change left the docs out of date. Its body links the code PR by its full URL (the search above finds it by that) and the issue it closes, and lists each file with the review session's line on what no longer matches. Give the owner the new issue's link when you tell them the issue is done. Don't start a session for it.
 
 ### Docs PR
 
 Run stages 1, 2 and 4 again with the docs repo as the work repo: learn it as a project first (step 0), and start its sessions in the docs repo's local clone. There is no stage 3: a docs PR gets no owner testing. What changes:
 
-- **Coding session** (name e.g. `docs-<n>`). Its brief gives the code PR's link, the issue reference, and the `DOCS` line with the lines under it. In scope: make the named docs match the code PR, and nothing else. It reads the code PR's diff (`gh pr diff <pr> -R <owner>/<repo>`) and changes nothing in the code repo. **Done** = a PR against the docs repo's default branch whose description links the code PR and the issue, without a "Closes" line: the code PR closes the issue.
+- **Coding session** (name e.g. `docs-<n>`). Its brief gives the code PR's link, the issue reference, and the `DOCS` line with the lines under it. In scope: make the named docs match the code PR, and nothing else. It reads the code PR's diff (`gh pr diff <code pr> -R <code owner>/<code repo>`) and changes nothing in the code repo. **Done** = a PR against the docs repo's default branch whose description links the code PR by its full URL and the issue, without a "Closes" line: the code PR closes the issue.
 - **Review loop.** A review session of its own (name e.g. `review-docs-<docs pr>`), with the same brief as stage 2. It makes no changes, in the docs repo or anywhere else. It checks the docs PR against the code PR's diff and the lines under the `DOCS` line. Its reports end with the verdict and carry no `DOCS` line.
-- **CI and merge.** Stage 4, where the commit that was tested is the commit of the last clean review. **Never merge a docs PR before its code PR.** Before merging, check that the code PR is merged: `gh pr view <pr> -R <owner>/<repo> --json state,mergedAt`. If the owner merges the code PR themselves, or didn't allow you to merge, don't merge the docs PR: notify the owner that it's ready, and that it goes in after the code PR.
+- **CI and merge.** Stage 4, where the commit that was tested is the commit of the last clean review. **Never merge a docs PR before its code PR.** Before merging, check that the code PR is merged, in the code repo and not the docs repo: `gh pr view <code pr> -R <code owner>/<code repo> --json state,mergedAt`. If the owner merges the code PR themselves, or didn't allow you to merge, don't merge the docs PR: notify the owner that it's ready, and that it goes in after the code PR.
 
 ## Notifications
 
