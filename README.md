@@ -169,11 +169,16 @@ notifications, see the [issue-flow README](skills/issue-flow/README.md).
    gh skill publish --dry-run
    ```
 
-5. Commit and push, then cut a release:
+5. Commit, push and merge to `main`, then make a release: on GitHub, open
+   [Actions > Release](https://github.com/gromer/gromer-skills/actions/workflows/release.yml),
+   choose **Run workflow**, leave the branch on `main` and enter the version as
+   `vX.Y.Z`. No local command is needed. Don't release with
+   `gh skill publish --tag`: it publishes before anything is checked.
 
-   ```bash
-   gh skill publish --tag vX.Y.Z
-   ```
+   The workflow refuses a branch other than `main`, a version that is not
+   `vX.Y.Z` and a tag that already exists. It then runs the checks from step 4,
+   and only when they pass creates the tag and the release together. A run
+   that fails leaves no tag and no release.
 
    Every change to a skill needs a release to reach `gh skill` users, not only
    a new skill. `gh skill install` and `gh skill update` use the latest release

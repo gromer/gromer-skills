@@ -1,44 +1,155 @@
 name: Release
 
+# Started by hand: Actions > Release > Run workflow, on `main`, with a version.
+# Nothing is tagged or released until every check has passed, so a run that
+# fails leaves no tag and no release.
 on:
-  release:
-    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, as vX.Y.Z (for example v0.3.0)"
+        required: true
+        type: string
 
-permissions:
-  contents: write
+# No job gets more than it declares itself.
+permissions: {}
+
+# One release at a time: a second run waits for the first, and then finds the
+# first one's tag if both were given the same version.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
-  attach-zips:
+  # Everything that can refuse the release. Its token can only read.
+  check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
+      # The version is typed by a person, so it reaches the script as an
+      # environment variable and never as part of the script's text.
+      - name: Refuse a branch other than the default one, or a version that is not vX.Y.Z
+        run: |
+          if [ "$REF" != "refs/heads/$DEFAULT_BRANCH" ]; then
+            echo "::error::Releases are made from $DEFAULT_BRANCH only. This run was started on $REF."
+            exit 1
+          fi
+          pattern='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          if ! [[ "$VERSION" =~ $pattern ]]; then
+            echo "::error::The version must look like vX.Y.Z, for example v0.3.0. Nothing was released."
+            exit 1
+          fi
+        env:
+          VERSION: ${{ inputs.version }}
+          REF: ${{ github.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+
+      # Listing the tags that start with the version always answers with a
+      # list, so "no such tag" is an empty list and not an error to interpret.
+      - name: Refuse a tag that already exists
+        run: |
+          count=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$VERSION" |
+            jq --arg ref "refs/tags/$VERSION" '[.[] | select(.ref == $ref)] | length')
+          if [ "$count" != "0" ]; then
+            echo "::error::The tag $VERSION already exists. Pick the next version. Nothing was released."
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.release.tag_name }}
+          ref: ${{ github.sha }}
+          persist-credentials: false
 
-      # validate.sh and package.sh need yq and jq, which the runner already has.
-      - name: Show the versions of yq and jq
+      # validate.sh needs yq and jq, which the runner already has. `gh skill`
+      # is in preview: it can change or be missing. The versions are in the
+      # log so a failure can be traced to them.
+      - name: Show the versions of yq, jq and the GitHub CLI
         run: |
           yq --version
           jq --version
+          gh --version
 
-      # A release cut from a broken tree gets no zips: the run stops here.
       - name: Check skills and marketplace manifest
         run: ./scripts/validate.sh
 
+      # Asking for the command's help needs no network, and shows `--dry-run`
+      # only when the command exists. That tells a GitHub CLI without it apart
+      # from a real validation failure.
+      - name: Check against the Agent Skills spec
+        run: |
+          help=$(gh skill publish --help 2>&1 || true)
+          case "$help" in
+            *--dry-run*) ;;
+            *)
+              echo "::error::gh skill is not available in this GitHub CLI ($(gh --version | head -n 1)), or it no longer has 'publish --dry-run'. The skills were not checked against the Agent Skills spec. This is not a validation failure. Nothing was released."
+              exit 1
+              ;;
+          esac
+          gh skill publish --dry-run
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # The only job that can write. It runs only when `check` passed, on the same
+  # commit, and gives its token to the two `gh` steps alone: the checkout
+  # keeps no credentials and package.sh is not handed the token.
+  release:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      # package.sh checks each skill with validate.sh again before zipping it.
       - name: Package each skill
         run: ./scripts/package.sh
 
-      # package.sh makes no zip for a skill the Claude apps would reject, so
-      # dist/ can be empty. That is not a failure.
-      - name: Attach zips to the release
+      # `gh release create` would put the release on a tag that is already
+      # there, whatever commit it points at. So look once more, in case the
+      # tag was pushed while `check` ran.
+      - name: Refuse a tag that already exists
+        run: |
+          count=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$VERSION" |
+            jq --arg ref "refs/tags/$VERSION" '[.[] | select(.ref == $ref)] | length')
+          if [ "$count" != "0" ]; then
+            echo "::error::The tag $VERSION already exists. Pick the next version. Nothing was released."
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+
+      # The tag and the release are made together, on the commit that was
+      # checked. When there are zips, `gh release create` makes a draft,
+      # attaches them and only then publishes, so the zips are in place before
+      # the release is public. package.sh makes no zip for a skill the Claude
+      # apps would reject, so dist/ can be empty: the release then has no
+      # assets, which is not a failure.
+      - name: Create the tag and the release
         run: |
           shopt -s nullglob
           zips=(dist/*.zip)
           if [ "${#zips[@]}" -eq 0 ]; then
             echo "No zips to attach: no skill in this release can be uploaded to the Claude apps."
-            exit 0
           fi
-          gh release upload "$TAG" "${zips[@]}" --clobber
+          gh release create "$VERSION" "${zips[@]}" \
+            --target "$GITHUB_SHA" \
+            --title "$VERSION" \
+            --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version }}
