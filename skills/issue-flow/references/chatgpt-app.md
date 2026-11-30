@@ -17,7 +17,7 @@ Keep the thread id it returns: every later call needs it.
 
 **Working folder.** For a work repo that isn't the launch repo (the current folder), the worktree's source is that repo's local clone (`sourceRoot`, or the matching part of `target`).
 
-**Docs paths.** When a brief gives docs paths, they are absolute and point into the docs repo, outside the session's working folder. The session reads them where they are. Don't copy the docs into the worktree, and don't start the session in the docs repo.
+**Docs paths.** When a brief gives docs paths, they are absolute and point into the docs repo, outside the session's working folder. The session reads them where they are. Don't copy the docs into the worktree, and don't start the session in the docs repo. The one exception is a docs PR (stage 5 of `SKILL.md`): its coding and review sessions start in the docs repo's local clone, each in its own worktree, like any work repo's.
 
 Don't use `collaboration.spawn_agent` for the sessions in this flow. It starts a subagent inside this thread, which the owner can't open on their own.
 

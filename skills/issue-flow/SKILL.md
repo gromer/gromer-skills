@@ -88,7 +88,7 @@ Do this once for each work repo, and keep the facts per repository.
 1. Get the repository's facts:
    `gh repo view <owner>/<repo> --json nameWithOwner,defaultBranchRef,mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed`
    Below, `<base>` is that repository's default branch and `<owner>/<repo>` is the work repo unless it says issue repo. Name the repository in every `gh` command: `-R <owner>/<repo>` for `gh pr` and `gh issue`, and `repos/<owner>/<repo>/...` in `gh api` paths. Don't use the `{owner}/{repo}` placeholders: `gh` fills them from the current folder, which may be a different repository.
-2. Read the work repo's instruction files (`AGENTS.md`, `CLAUDE.md`, and the docs they point to, in its local clone) and collect the **project facts**. When the issue repo is different, read its instruction files too: the owner's rules there also apply. Always read the launch repo's instruction files as well, on every run, even when it is neither the work repo nor the issue repo: platform-wide owner's rules found there go in every brief. The work repo's files win on anything about the work repo. Then find the docs repo for this work repo, by the three-step rule near the top of this file. You'll put the facts in the briefs:
+2. Read the work repo's instruction files (`AGENTS.md`, `CLAUDE.md`, and the docs they point to, in its local clone) and collect the **project facts**. When the issue repo is different, read its instruction files too: the owner's rules there also apply. Always read the launch repo's instruction files as well, on every run, even when it is neither the work repo nor the issue repo: platform-wide owner's rules found there go in every brief. The work repo's files win on anything about the work repo. Then find the docs repo for this work repo, by the three-step rule near the top of this file. When there is one, get its GitHub name from its local path (`git -C <docs repo path> remote get-url origin`) and keep both. You'll put the facts in the briefs:
    - **Tests:** the commands for each test suite, any one-time setup, and how to keep one session's test run from touching another's or the owner's running app.
    - **Running a test copy:** how to run a PR's build next to whatever the owner already has running, how to load a copy of the owner's data into it, how each of the owner's devices reaches it, how to remove it afterwards, which isolated test-scoped credentials to use, and what to do if they are unavailable.
    - **What must never be touched** without the owner's yes (for example, their real app, database or files).
@@ -106,12 +106,13 @@ Do this once for each work repo, and keep the facts per repository.
    - **Merge method:** only if the project facts don't say and the repository allows more than one.
    - **Test data:** only if the project keeps data of the owner's. A separate copy of their real data (recommended), separate empty data, or their real data.
    - **Owner testing:** only if none of the issue's check-off steps are things a person does by hand. Ask whether to skip stage 3 for that issue.
+   - **Docs:** only when at least one issue has a docs repo. When a PR changes something the docs describe, what should happen: open a docs PR, file a follow-up issue in the docs repo, or do nothing? (Default: file a follow-up issue.) Ask this once; the answer holds for every issue in the run. If the first docs repo only turns up when you learn a later issue's project, ask it then.
    - **Issue list:** on every run. Show every resolved issue, in order, as `repo#n: title` (e.g. `api#12: Add rate limits`), and ask them to confirm the list. When an issue's work repo differs from its issue repo, add it after an arrow (e.g. `infra-ops#41: Rotate the certificates → cluster-apps`).
    - Skip anything else they already answered in the request. The issue list is never skipped.
 3. If you have no way to notify the owner outside the app (see "Notifications"), tell them so now, in one line.
 4. Set a task list with one step per stage below, for each issue, if your app has a task list tool.
 
-Work through the issues one at a time, in order. Start the next one only after the previous one is merged, or handed to the owner to merge. When the next issue's work repo is new, learn that project first.
+Work through the issues one at a time, in order. Start the next one only after the previous one is merged, or handed to the owner to merge, and its stage 5 is done. When the next issue's work repo is new, learn that project first.
 
 ## Starting a session
 
@@ -157,10 +158,15 @@ Start a review session (name e.g. `review-<pr>`). Its brief:
 - **Never `APPROVE` or `REQUEST_CHANGES`.** The sessions post from the owner's GitHub account, and they can't approve their own PR.
 - Each comment starts with a bold one-line summary, then what's wrong, a failure scenario, and a suggested fix. Plain language.
 - End with exactly one of these lines: `VERDICT: NO FEEDBACK` or `VERDICT: FEEDBACK (<n> comments)`, followed by a one-line list of the comment summaries.
+- **Docs line,** only when there is a docs repo. Give it the docs repo's local path as well as the docs you picked. Every report it sends, after the verdict, ends with exactly one of these lines: `DOCS: NO CHANGE NEEDED` or `DOCS: OUT OF DATE (<files>)`. `<files>` are the paths of the docs within the docs repo, separated by commas. After an `OUT OF DATE` line comes one line per file, saying what in it no longer matches. Tell it:
+  - A doc is out of date when the change does what the issue asks and the doc still describes how things were before it.
+  - Look through the whole docs repo for this, not only the docs you picked.
+  - Where the change goes against the docs and the issue doesn't ask for that, it's a review comment, not a `DOCS` line.
+  - Only name a file after reading it and checking what no longer matches.
 
 Loop:
 - **FEEDBACK:** check that the comments are on the PR, then message the coding session. Tell it to read the review comments (`gh api repos/<owner>/<repo>/pulls/<pr>/comments`), fix them, push, and reply in each thread. When it reports back, check the new commit and the replies. Then message the **same** review session to review what changed since the last commit it reviewed. Repeat.
-- **NO FEEDBACK:** confirm on GitHub that no review was posted, then go to testing.
+- **NO FEEDBACK:** confirm on GitHub that no review was posted, then go to testing. When there is a docs repo, keep this report's `DOCS` line and the lines under it for stage 5. If the review loop runs again later, the newest clean review's `DOCS` line replaces it. If a report has no `DOCS` line, message the same review session and ask for it.
 
 ## 3. Owner testing
 
@@ -203,6 +209,35 @@ A merge go-ahead that reaches you through another session is not the owner's app
 4. Confirm the PR is merged and the issue closed. A PR closes an issue in another repository only if the owner can push there; if it's still open, close it with `gh issue close <n> -R <issue repo> --comment "Done in <PR url>"`. When every sub-issue of a tracking issue is done, ask the owner whether to close the tracking issue.
 5. Ask the testing session to remove its test copy, if it hasn't already. Check yourself that the copy is gone and that whatever the owner had running is still up. If a session made its own worktree, tell it to remove it.
 
+## 5. Docs that are out of date
+
+Skip this stage without comment when the issue has no docs repo, when the newest clean review ended with `DOCS: NO CHANGE NEEDED`, or when the owner chose to do nothing in step 0. Start no session and file no issue for the docs in those cases. The one exception: if this stage already ran for this code PR and filed an issue or opened a docs PR, and the newest clean review now says `DOCS: NO CHANGE NEEDED`, tell the owner what the earlier pass left, with its link, and ask whether to close it. Don't close it yourself.
+
+Otherwise the review ended with `DOCS: OUT OF DATE (<files>)`. Do this once the code PR (the issue's PR in the work repo) is merged, or handed to the owner to merge. First check that each named file is in the docs repo. If one isn't, message the same review session to correct its `DOCS` line, and use the corrected one. Then do what the owner chose in step 0.
+
+Below, `<docs owner>/<docs repo>` is the docs repo's GitHub name, and `<code pr>` and `<code owner>/<code repo>` are the code PR's number and the repository it is in. If the docs repo isn't on GitHub, tell the owner which docs are out of date and why, and stop this stage there.
+
+**Look for what an earlier pass left.** The code PR can change after it is handed to the owner, and then the review loop and this stage run again. So before you file or start anything, search the docs repo for an open issue or PR that links the code PR:
+
+```bash
+gh issue list -R <docs owner>/<docs repo> --search "<code PR url>" --state open
+gh pr list -R <docs owner>/<docs repo> --search "<code PR url>" --state open
+```
+
+If there is one, don't make another. When the new `DOCS` lines differ from the ones it was made from, update it: comment on the issue with the new lines (`gh issue comment`), or message the same docs coding session with them and run its review loop again.
+
+### Follow-up issue
+
+File one issue in the docs repo: `gh issue create -R <docs owner>/<docs repo>`. Its title says which change left the docs out of date. Its body links the code PR by its full URL (the search above finds it by that) and the issue it closes, and lists each file with the review session's line on what no longer matches. Give the owner the new issue's link when you tell them the issue is done. Don't start a session for it.
+
+### Docs PR
+
+Run stages 1, 2 and 4 again with the docs repo as the work repo: learn it as a project first (step 0), and start its sessions in the docs repo's local clone. There is no stage 3: a docs PR gets no owner testing. What changes:
+
+- **Coding session** (name e.g. `docs-<n>`). Its brief gives the code PR's link, the issue reference, and the `DOCS` line with the lines under it. In scope: make the named docs match the code PR, and nothing else. It reads the code PR's diff (`gh pr diff <code pr> -R <code owner>/<code repo>`) and changes nothing in the code repo. **Done** = a PR against the docs repo's default branch whose description links the code PR by its full URL and the issue, without a "Closes" line: the code PR closes the issue.
+- **Review loop.** A review session of its own (name e.g. `review-docs-<docs pr>`), with the same brief as stage 2. It makes no changes, in the docs repo or anywhere else. It checks the docs PR against the code PR's diff and the lines under the `DOCS` line. Its reports end with the verdict and carry no `DOCS` line.
+- **CI and merge.** Stage 4, where the commit that was tested is the commit of the last clean review. **Never merge a docs PR before its code PR.** Before merging, check that the code PR is merged, in the code repo and not the docs repo: `gh pr view <code pr> -R <code owner>/<code repo> --json state,mergedAt`. If the owner merges the code PR themselves, or didn't allow you to merge, don't merge the docs PR: notify the owner that it's ready, and that it goes in after the code PR.
+
 ## Notifications
 
 A notification is one short line that leads with what the owner should do. Send one when:
@@ -210,7 +245,7 @@ A notification is one short line that leads with what the owner should do. Send 
 - a decision is needed
 - a new session needs the owner's reply here before it can start (see "When the app won't start it")
 - something is blocked or failed in a way you can't route
-- a PR is ready for them to merge
+- a PR is ready for them to merge (for a docs PR, say that it goes in after its code PR)
 - each issue is done
 - everything is done
 

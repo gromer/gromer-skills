@@ -16,7 +16,7 @@ Use `mcp__ccd_session__start_session`: initiation `user_asked`, context `fresh`,
 
 **Working folder.** If the work repo isn't the launch repo (the current folder), use `start_session`'s option for the working folder. If it has none, start with `use_worktree: false` and have the session make its own worktree, as `SKILL.md` says.
 
-**Docs paths.** When a brief gives docs paths, they are absolute and point into the docs repo, outside the session's working folder. The session reads them where they are. Don't copy the docs into the worktree, and don't start the session in the docs repo.
+**Docs paths.** When a brief gives docs paths, they are absolute and point into the docs repo, outside the session's working folder. The session reads them where they are. Don't copy the docs into the worktree, and don't start the session in the docs repo. The one exception is a docs PR (stage 5 of `SKILL.md`): its coding and review sessions start in the docs repo's local clone, each in its own worktree, like any work repo's.
 
 **When the app won't start it.** A session can't start another session from a turn that began with another session's note (for example, the note that a PR just opened). If the next step needs a new session and that's the case:
 - Notify the owner to reply in this session. Any short reply works, e.g. "Reply here to start review of PR <pr>".

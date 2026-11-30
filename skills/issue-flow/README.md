@@ -48,8 +48,17 @@ and run the flow from there on issues that live in the code repos, for example
 It reads the docs repo's `AGENTS.md` or `CLAUDE.md` on every run, puts the
 platform-wide rules it finds there in every brief, picks the docs that bear on
 the issue, and gives their paths to the coding and review sessions as read-only
-context. The review session checks the change against them. No session changes
-anything in the docs repo.
+context. The review session checks the change against them.
+
+A change can also leave the docs out of date. When there is a docs repo, the
+flow asks you once, at the start, what to do about that: open a docs PR, file a
+follow-up issue in the docs repo, or do nothing. Unless you say otherwise, it
+files a follow-up issue. Each review report then ends with
+`DOCS: NO CHANGE NEEDED` or `DOCS: OUT OF DATE (<files>)`, with a line per file
+saying what no longer matches. A follow-up issue links the code PR. A docs PR
+gets its own coding session and review loop in the docs repo, has no owner
+testing, links the code PR, and is never merged before it. Those docs PR
+sessions are the only ones that change anything in the docs repo.
 
 The docs repo's instruction file can say where each code repo's local clone is.
 For example:
@@ -76,7 +85,7 @@ can name the docs repo and its local path, and the flow gives the coding and
 review sessions the docs in the same way. Platform-wide rules are read only
 from the launch repo's instruction file, so the docs repo's own rules don't
 reach the briefs in that case. With no docs repo named there, the flow runs
-without any docs steps.
+without any docs steps and asks nothing about docs.
 
 When you launch from any other repository than the one the work happens in,
 the flow treats the launch repo as the docs repo, unless its instruction file
@@ -98,6 +107,8 @@ pass. If the project has no stated merge method and allows more than one, it
 asks which to use. If the project keeps your data, it asks whether testing
 should use a separate copy of real data, separate empty data, or real data. If
 an issue has no manual check-off steps, it asks whether to skip owner testing.
+If there is a docs repo, it asks what to do when a PR leaves the docs out of
+date.
 On every run it shows the issues it resolved, each as `repo#n: title`, and asks
 you to confirm the list. Other questions you already answered are skipped.
 
