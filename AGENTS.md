@@ -44,13 +44,18 @@ work on one case, find its `FAILED` line in the output.
 - `docs/skill-template.md` is the starting point for a new skill. The README's
   "Adding a skill" section has the full steps.
 
-`validate.sh` is the single source of the rules. `package.sh` reads no
-frontmatter itself: it calls `validate.sh --skill <name>` for each skill and
-makes a zip exactly when that prints no `error:` and no `note:` line. A `note:`
-means the skill is valid but its frontmatter has a key outside the six the
-Claude apps accept on upload (`name`, `description`, `license`,
-`compatibility`, `metadata`, `allowed-tools`). So a rule about what can be
-uploaded belongs in `validate.sh`, not `package.sh`.
+`validate.sh` is the single source of the frontmatter rules. `package.sh` reads
+no frontmatter itself: it calls `validate.sh --skill <name>` for each skill and
+makes a zip only when that prints no `error:` and no `note:` line. A `note:`
+means the frontmatter has a key outside the six the Claude apps accept on
+upload (`name`, `description`, `license`, `compatibility`, `metadata`,
+`allowed-tools`). It can appear beside `error:` lines, so it doesn't say the
+skill is valid. So a rule about which frontmatter can be uploaded belongs in
+`validate.sh`, not `package.sh`.
+
+`package.sh` skips two more kinds of skill on its own, because they are about
+what git holds and not about frontmatter: one whose `SKILL.md` is a symbolic
+link, and one with nothing committed.
 
 `package.sh` zips each skill from `HEAD` with `git archive`, not from the
 working tree. Uncommitted changes are not in the zip, and it won't run outside
@@ -69,13 +74,15 @@ can't be uploaded, so releases currently carry no zip.
 
 - They must run on macOS's own `/bin/bash` 3.2 as well as newer ones: no
   associative arrays, `mapfile`, `${var,,}` and the like.
-- When `validate.sh` could run (exit 0 or 1), every line it prints
-  starts with `error: `, `note: `, `ok: ` or `validation failed: `. `test-validate.sh` fails a case if a raw message from
-  bash, jq or yq gets through, so catch tool errors and reword them. Exit-2
-  messages may also have `usage: ` lines and indented continuation lines under
-  an `error: ` line.
-- Exit 1 means a problem was found in what was checked. Exit 2 means the script
-  couldn't run (bad usage, missing tool).
+- When `validate.sh` could run (exit 0 or 1), every line it prints starts with
+  `error: `, `note: `, `ok: ` or `validation failed: `. `test-validate.sh` fails
+  a case if a raw message from bash, jq or yq gets through, so catch tool
+  errors and reword them. Exit-2 messages may also have `usage: ` lines, and
+  indented continuation lines under an `error: ` or `usage: ` line.
+- In `validate.sh` and `package.sh`, exit 1 means a problem was found in what
+  was checked, and exit 2 means the script couldn't run (bad usage, missing
+  tool). The two test scripts exit 1 for any failure, including when they
+  can't make their temporary folder.
 - Tests build each case as a small repository in a temporary folder, starting
   from `new_repo` in `scripts/test-helpers.sh` and changing one thing. They
   write nothing inside this repository. A new rule in `validate.sh` or
@@ -96,7 +103,15 @@ can't be uploaded, so releases currently carry no zip.
 
 `issue-flow` is written for three desktop apps at once. `SKILL.md` holds the
 flow and names six abstract actions (start a session, message a session, wait
-for a session, ask the owner, show a form, notify the owner) without naming
-tools. Each file in `skills/issue-flow/references/` maps those actions to one
-app's tools. Keep app-specific tool names out of `SKILL.md`, and when the flow
-gains or changes an action, update all three app guides.
+for a session, ask the owner, show a form, notify the owner) without saying
+which tool does each. Each file in `skills/issue-flow/references/` is one app's
+guide: it maps those actions to that app's tools.
+
+The one place `SKILL.md` names app tools is the table in its "Which app" step,
+which uses them to tell the apps apart and pick the guide. Leave that table in
+place, and keep app-specific tool names out of the rest of `SKILL.md`.
+
+The three guides also share sections beyond the six actions: "Test-build
+credential boundary", "Reporting back", "Check CI" and "Naming sessions to the
+owner". When the flow gains or changes an action, or one of these shared
+sections changes, update all three guides.
