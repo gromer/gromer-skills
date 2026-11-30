@@ -225,6 +225,6 @@ These apply in every project:
 - Describe things in plain language, using the owner's own terms for the project. Don't invent names.
 - Check-off test steps go inside the form, each with what to "look for".
 - Review sessions make no code changes.
-- `gh` and other network tools may need the sandbox disabled because of a TLS or socket error.
+- If `gh` or another network tool fails, diagnose the specific operation and cause, including any TLS or socket error. Use the host app's narrowly scoped approval or escalation mechanism only when the required operation and authority are clear and that mechanism is available. If access is unavailable or denied, report the blocked operation, its specific cause, and what access or decision is needed. Do not recommend disabling security controls as a general workaround.
 
 Then add **the owner's rules for this project**, copied from the project facts.
