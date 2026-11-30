@@ -33,6 +33,10 @@ Don't wait or poll. `wake_when_done` brings you back with a note when the sessio
 
 Use one `AskUserQuestion` call for all the questions in step 0.
 
+## Test-build credential boundary
+
+When you copy stage 3 testing instructions into a testing brief, keep `SKILL.md`'s credential boundary intact: PR test builds use isolated, test-scoped credentials only. Never copy production credentials into test setup, and if suitable test credentials are unavailable, stop setup and report what is needed from the owner.
+
 ## Show a form
 
 Copy this part into the testing session's brief.

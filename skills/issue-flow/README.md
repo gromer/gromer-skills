@@ -41,10 +41,11 @@ If the app does not pass the references to the skill, put them in your message.
 
 The flow reads the work repository's `AGENTS.md` or `CLAUDE.md` for project
 facts. Include test commands and setup; how to run and remove a separate test
-copy, including any owner data and device access; what the agent must never
-touch without your approval; review look-fors and project rules; and who may
-merge and by which method. The flow asks you for a missing fact rather than
-guessing it.
+copy, including any owner data and device access; which isolated test-scoped
+credentials to use for PR test builds and what to do if they are unavailable;
+what the agent must never touch without your approval; review look-fors and
+project rules; and who may merge and by which method. The flow asks you for a
+missing fact rather than guessing it.
 
 At the start, it asks whether it may merge after owner testing, review, and CI
 pass. If the project has no stated merge method and allows more than one, it
