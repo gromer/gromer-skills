@@ -68,10 +68,20 @@ a git checkout. It replaces `dist/` only after every skill is handled.
 
 `gh skill install` and `gh skill update` read the latest release tag, while
 the plugin routes follow `main`. A skill change that is merged but not released
-reaches plugin users only. Cut a release with `gh skill publish --tag vX.Y.Z`;
-`.github/workflows/release.yml` then validates, packages and attaches the zips.
-An empty `dist/` is not a failure there: `issue-flow`, the only skill today,
-can't be uploaded, so releases currently carry no zip.
+reaches plugin users only.
+
+Make a release by starting `.github/workflows/release.yml` by hand: Actions >
+Release > Run workflow, on `main`, with the version as `vX.Y.Z`. Don't release
+with `gh skill publish --tag`: it publishes before anything is checked, and it
+can't attach zips. The workflow has two jobs. `check` can only read: it refuses
+a branch other than the default one, a version that is not `vX.Y.Z` and a tag
+that already exists, then runs `validate.sh` and `gh skill publish --dry-run`.
+`release` runs only when `check` passed and is the only job that can write: it
+runs `package.sh`, then creates the tag and the release together with
+`gh release create`, on the commit that was checked. So a run that fails
+leaves no tag and no release, and any zips are attached before the release is
+published. An empty `dist/` is not a failure there: `issue-flow`, the only
+skill today, can't be uploaded, so releases currently carry no zip.
 
 ## Conventions in the scripts
 
