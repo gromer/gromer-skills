@@ -71,9 +71,16 @@ For example:
 Without a path there, the flow looks for a sibling folder with the
 repository's name, then asks you.
 
-When you launch from a code repo instead, its instruction file can name the
-docs repo and its local path, and the flow uses the docs the same way. With no
-docs repo named, the flow runs without any docs steps.
+When you launch from the code repo the work happens in, its instruction file
+can name the docs repo and its local path, and the flow gives the coding and
+review sessions the docs in the same way. Platform-wide rules are read only
+from the launch repo's instruction file, so the docs repo's own rules don't
+reach the briefs in that case. With no docs repo named there, the flow runs
+without any docs steps.
+
+When you launch from any other repository than the one the work happens in,
+the flow treats the launch repo as the docs repo, unless its instruction file
+or the work repo's names a different one.
 
 ## Prepare your project
 
