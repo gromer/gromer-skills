@@ -33,9 +33,54 @@ the order you want them handled. For example:
 /issue-flow 12 repo#12 owner/repo#12 https://github.com/owner/repo/issues/12
 ```
 
-`12` means an issue in the current folder's repository. `repo#12` uses the same
-owner as that repository. An `owner/repo#12` reference or issue URL names both.
-If the app does not pass the references to the skill, put them in your message.
+The **launch repo** is the repository in the folder you start the flow in. `12`
+means an issue in the launch repo. If it isn't there, the flow says so, lists
+the other forms, and doesn't look in other repositories. `repo#12` uses the
+same owner as the launch repo. An `owner/repo#12` reference or issue URL names
+both. If the app does not pass the references to the skill, put them in your
+message.
+
+## Launch from a docs repo
+
+You can keep the docs for a platform of several code repos in one repository,
+and run the flow from there on issues that live in the code repos, for example
+`/issue-flow api#12`. The flow then treats the launch repo as the **docs repo**.
+It reads the docs repo's `AGENTS.md` or `CLAUDE.md` on every run, puts the
+platform-wide rules it finds there in every brief, picks the docs that bear on
+the issue, and gives their paths to the coding and review sessions as read-only
+context. The review session checks the change against them. No session changes
+anything in the docs repo.
+
+The docs repo's instruction file can say where each code repo's local clone is.
+For example:
+
+```markdown
+## Repositories
+
+| Repository | Local path | What it covers |
+|---|---|---|
+| `acme/api` | `~/Code/acme/api` | The HTTP API and its database migrations |
+| `acme/web` | `~/Code/acme/web` | The web app |
+| `acme/infra` | `~/Code/acme/infra` | Deploy scripts and cloud setup |
+
+## Rules for every repository
+
+- Public API changes need a line in `docs/api/changelog.md`.
+```
+
+Without a path there, the flow looks for a sibling folder with the
+repository's name, then asks you.
+
+When you launch from the code repo the work happens in, its instruction file
+can name the docs repo and its local path, and the flow gives the coding and
+review sessions the docs in the same way. Platform-wide rules are read only
+from the launch repo's instruction file, so the docs repo's own rules don't
+reach the briefs in that case. With no docs repo named there, the flow runs
+without any docs steps.
+
+When you launch from any other repository than the one the work happens in,
+the flow treats the launch repo as the docs repo, unless its instruction file
+or the work repo's names a different one.
 
 ## Prepare your project
 
@@ -45,15 +90,16 @@ copy, including any owner data and device access; which isolated test-scoped
 credentials to use for PR test builds and what to do if they are unavailable;
 what the agent must never touch without your approval; review look-fors and
 project rules; and who may merge and by which method. The flow asks you for a
-missing fact rather than guessing it.
+missing fact rather than guessing it. The exception is a work repository that
+is markdown only and gives no test or run steps: the flow doesn't ask for them.
 
 At the start, it asks whether it may merge after owner testing, review, and CI
 pass. If the project has no stated merge method and allows more than one, it
 asks which to use. If the project keeps your data, it asks whether testing
 should use a separate copy of real data, separate empty data, or real data. If
 an issue has no manual check-off steps, it asks whether to skip owner testing.
-It may also confirm the issue order when it expands a tracking issue or finds
-work in another repository. Questions you already answered are skipped.
+On every run it shows the issues it resolved, each as `repo#n: title`, and asks
+you to confirm the list. Other questions you already answered are skipped.
 
 ## Notifications
 

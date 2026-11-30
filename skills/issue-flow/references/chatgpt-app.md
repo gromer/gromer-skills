@@ -15,7 +15,9 @@ Keep the thread id it returns: every later call needs it.
 
 **If `target` can't make a worktree,** make one first with `mcp__codex_app__create_worktree` (`allowAsync: true`, `ref: origin/<base>`, `name`, and `sourceRoot` set to the clone), check `mcp__codex_app__get_worktree_creation_status` with the operation id until it's done, and point `target` at the new worktree's folder. If that isn't possible either, start the thread in the clone and have it make its own worktree, as `SKILL.md` says.
 
-**Working folder.** For a work repo that isn't the current folder, the worktree's source is that repo's local clone (`sourceRoot`, or the matching part of `target`).
+**Working folder.** For a work repo that isn't the launch repo (the current folder), the worktree's source is that repo's local clone (`sourceRoot`, or the matching part of `target`).
+
+**Docs paths.** When a brief gives docs paths, they are absolute and point into the docs repo, outside the session's working folder. The session reads them where they are. Don't copy the docs into the worktree, and don't start the session in the docs repo.
 
 Don't use `collaboration.spawn_agent` for the sessions in this flow. It starts a subagent inside this thread, which the owner can't open on their own.
 

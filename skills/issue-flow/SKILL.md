@@ -19,6 +19,16 @@ This skill holds the flow. Everything about the project itself (how to test it, 
 
 An issue can live in one repository and need code changes in another (for example, a metadata repo of markdown files that holds issues for the repos it describes). Below, an issue's **issue repo** is where the issue lives, and its **work repo** is where its PR goes. "The project" always means the work repo.
 
+Two more repositories matter when the owner runs this from a repository of docs that describes several code repos:
+
+- **Launch repo:** the repository in the folder this session started in (the current folder).
+- **Docs repo:** where the platform's documentation lives. Find it for each work repo, in this order:
+  1. The launch repo's or the work repo's instruction files name a docs repo and its local path. That is the docs repo.
+  2. Otherwise, if the launch repo is not the work repo, the launch repo is the docs repo.
+  3. Otherwise there is no docs repo. Skip every docs step below, and don't mention docs to the owner or in a brief.
+
+  When the repository found this way is the work repo itself, there is no docs repo for that issue: the work happens in it as in any work repo.
+
 ## Check these first, in order
 
 1. **Issues.** If no issue was given (it's blank, or has no number, reference or URL in it), ask the owner which issue or issues to run, and stop there. Don't read issues, start sessions or make a task list until they answer.
@@ -48,12 +58,14 @@ Where the app guide and this file disagree on how to use a tool, the app guide w
 ## Which issues, in which repositories
 
 Each item in the issues above can be any of these, mixed, separated by spaces or commas:
-- `12`: issue 12 in the current folder's repository
-- `repo#12`: issue 12 in `repo`, under the same owner as the current folder's repository
+- `12`: issue 12 in the launch repo
+- `repo#12`: issue 12 in `repo`, under the same owner as the launch repo
 - `owner/repo#12`: issue 12 in that repository
 - a GitHub issue URL, `https://github.com/owner/repo/issues/12`
 
 Resolve each to `<owner>/<repo>#<n>` and check it exists with `gh issue view <n> -R <owner>/<repo> --json number,title,state,url,labels,body`. If a bare number is given and the current folder isn't a GitHub repository, ask the owner which repository it's in.
+
+A bare number is only ever looked up in the launch repo. If it isn't found there, tell the owner that the launch repo has no such issue, and list the forms that name an issue in another repository: `repo#12`, `owner/repo#12`, or an issue URL. Don't look for it in other repositories. Stop there, with no sessions started, until the owner answers.
 
 ### Find the work repo
 
@@ -65,7 +77,7 @@ For each issue, in this order:
 
 ### Find the work repo's local clone
 
-Sessions work in a local clone of the work repo. Look, in order: the current folder if it is the work repo; a path the issue repo's instruction files give; a sibling folder `../<repo>`. Confirm with `git -C <path> remote get-url origin` that it points at `<owner>/<repo>`. If none is found, ask the owner for the path, or whether to clone it (`gh repo clone <owner>/<repo> <path>`). Clone only with their yes.
+Sessions work in a local clone of the work repo. Look, in order: the current folder if it is the work repo; a path given in the launch repo's instruction files (read them now if you haven't); a sibling folder `../<repo>`. Confirm with `git -C <path> remote get-url origin` that it points at `<owner>/<repo>`. If none is found, ask the owner for the path, or whether to clone it (`gh repo clone <owner>/<repo> <path>`). Clone only with their yes.
 
 ## 0. Before starting
 
@@ -76,7 +88,7 @@ Do this once for each work repo, and keep the facts per repository.
 1. Get the repository's facts:
    `gh repo view <owner>/<repo> --json nameWithOwner,defaultBranchRef,mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed`
    Below, `<base>` is that repository's default branch and `<owner>/<repo>` is the work repo unless it says issue repo. Name the repository in every `gh` command: `-R <owner>/<repo>` for `gh pr` and `gh issue`, and `repos/<owner>/<repo>/...` in `gh api` paths. Don't use the `{owner}/{repo}` placeholders: `gh` fills them from the current folder, which may be a different repository.
-2. Read the work repo's instruction files (`AGENTS.md`, `CLAUDE.md`, and the docs they point to, in its local clone) and collect the **project facts**. When the issue repo is different, read its instruction files too: the owner's rules there also apply, but the work repo's files win on anything about the work repo. You'll put the facts in the briefs:
+2. Read the work repo's instruction files (`AGENTS.md`, `CLAUDE.md`, and the docs they point to, in its local clone) and collect the **project facts**. When the issue repo is different, read its instruction files too: the owner's rules there also apply. Always read the launch repo's instruction files as well, on every run, even when it is neither the work repo nor the issue repo: platform-wide owner's rules found there go in every brief. The work repo's files win on anything about the work repo. Then find the docs repo for this work repo, by the three-step rule near the top of this file. You'll put the facts in the briefs:
    - **Tests:** the commands for each test suite, any one-time setup, and how to keep one session's test run from touching another's or the owner's running app.
    - **Running a test copy:** how to run a PR's build next to whatever the owner already has running, how to load a copy of the owner's data into it, how each of the owner's devices reaches it, how to remove it afterwards, which isolated test-scoped credentials to use, and what to do if they are unavailable.
    - **What must never be touched** without the owner's yes (for example, their real app, database or files).
@@ -84,17 +96,18 @@ Do this once for each work repo, and keep the facts per repository.
    - **The owner's rules for the project:** product rules, naming, what's low priority, what to leave out of testing.
    - **Merge rules:** who merges and which merge method.
 3. If a fact you need is missing, ask the owner. Don't guess, and don't copy it from another project. Tell them which instruction file it belongs in so the next run finds it; don't add it yourself.
+   - **Docs-only work is the exception.** When the work repo is markdown only and its instruction files give no test or run steps, there are none: don't ask the owner for them. Say in the briefs that the project has no tests to run and no build to run.
 
 ### Read the issues and ask the owner
 
-1. Read each issue (`gh issue view <n> -R <issue repo>`), plus its parent issue and sub-issues if it has them, wherever they live. Make sure each has clear acceptance criteria and check-off steps. If one doesn't, or it depends on a decision that isn't made, ask the owner before starting it.
+1. Read each issue (`gh issue view <n> -R <issue repo>`), plus its parent issue and sub-issues if it has them, wherever they live. Make sure each has clear acceptance criteria and check-off steps. If one doesn't, or it depends on a decision that isn't made, ask the owner before starting it. When there is a docs repo, pick the docs in it that bear on the issue and keep their absolute paths for the coding and review briefs.
 2. Ask the owner once, with all of these together:
    - **Merge:** may you merge each PR once testing, review and CI all pass? Or do they merge themselves? (Default: they merge. Only merge if they say so now, in this session.)
    - **Merge method:** only if the project facts don't say and the repository allows more than one.
    - **Test data:** only if the project keeps data of the owner's. A separate copy of their real data (recommended), separate empty data, or their real data.
    - **Owner testing:** only if none of the issue's check-off steps are things a person does by hand. Ask whether to skip stage 3 for that issue.
-   - **Issue list:** only if a tracking issue was expanded or any work repo differs from its issue repo. Show the resolved list in order (e.g. `infra-ops#41 → cluster-apps`) and ask them to confirm it.
-   - Skip anything they already answered in the request.
+   - **Issue list:** on every run. Show every resolved issue, in order, as `repo#n: title` (e.g. `api#12: Add rate limits`), and ask them to confirm the list. When an issue's work repo differs from its issue repo, add it after an arrow (e.g. `infra-ops#41: Rotate the certificates → cluster-apps`).
+   - Skip anything else they already answered in the request. The issue list is never skipped.
 3. If you have no way to notify the owner outside the app (see "Notifications"), tell them so now, in one line.
 4. Set a task list with one step per stage below, for each issue, if your app has a task list tool.
 
@@ -117,6 +130,7 @@ Start it (name e.g. `code-<n>`). The brief must include:
 - Start from the latest `origin/<base>`: fetch and rebase. Name the merged PRs it builds on and the files or pieces to reuse.
 - What's in scope, and what's explicitly not (name follow-up issues that are out of scope).
 - **Tests:** the project's test commands and setup, copied from the project facts, including how to keep its test run separate from other sessions' and from the owner's running app.
+- **Docs,** only when there is a docs repo: the absolute paths of the docs you picked for this issue, as read-only context. It reads them before it starts, and makes no changes in the docs repo.
 - **Done** = a PR against `<base>` with "Closes #<n>" (or "Closes <issue owner>/<issue repo>#<n>" when the issue is in another repository), all tests passing, and the issue's check-off steps in the description. It reports the PR link and test results.
 - **Later rounds:** you may send it review comments or test failures to fix. It fixes them on the same branch and pushes. It replies to each review comment in its own thread, saying what it fixed and the commit. For a test failure, it replies with a top-level PR comment. It never merges.
 - The owner's rules (see the end of this file), and what must never be touched.
@@ -128,6 +142,7 @@ When it reports, check the PR yourself before moving on: `gh pr view <pr> -R <ow
 Start a review session (name e.g. `review-<pr>`). Its brief:
 - **It makes no code changes:** no edits, commits or pushes, even when a fix is obvious.
 - Read the issue (the spec), the parent's design, and the full diff. Check out the PR branch read-only.
+- **Docs,** only when there is a docs repo: the same absolute paths you gave the coding session, as read-only context. It makes no changes in the docs repo.
 - Look for:
   - correctness bugs
   - gaps against the acceptance criteria and check-off steps
@@ -135,6 +150,7 @@ Start a review session (name e.g. `review-<pr>`). Its brief:
   - missing tests
   - the project's own review look-fors, copied from the project facts
   - regressions to the owner's rules for the project
+  - only when there is a docs repo: check the change against these docs, and report where it goes against what they say
 
   Only report real problems it has verified. No style nitpicks unless they're clearly wrong.
 - Post problems as **inline comments on the problematic lines** in one review: `gh api -X POST repos/<owner>/<repo>/pulls/<pr>/reviews` with `event: "COMMENT"` and a `comments` array (path, line, side "RIGHT", body). Use a top-level comment only when there's no line to attach to.
@@ -227,4 +243,4 @@ These apply in every project:
 - Review sessions make no code changes.
 - If `gh` or another network tool fails, diagnose the specific operation and cause, including any TLS or socket error. Use the host app's narrowly scoped approval or escalation mechanism only when the required operation and authority are clear and that mechanism is available. If access is unavailable or denied, report the blocked operation, its specific cause, and what access or decision is needed. Do not recommend disabling security controls as a general workaround.
 
-Then add **the owner's rules for this project**, copied from the project facts.
+Then add **the owner's rules for this project**, copied from the project facts, and any platform-wide owner's rules from the launch repo's instruction files.

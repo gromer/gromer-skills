@@ -14,7 +14,9 @@ Use `create_session` with:
 
 Keep the session id it returns: every later call needs it.
 
-**Working folder.** For a work repo that isn't this session's project, read the definition of `create_session` (`project_id`) and of `open_issue_session` (`target_repo`) for a way to start the session in that repository. If neither can, start the session without a worktree and have it make its own in the clone, as `SKILL.md` says.
+**Working folder.** For a work repo that isn't the launch repo (this session's project), read the definition of `create_session` (`project_id`) and of `open_issue_session` (`target_repo`) for a way to start the session in that repository. If neither can, start the session without a worktree and have it make its own in the clone, as `SKILL.md` says.
+
+**Docs paths.** When a brief gives docs paths, they are absolute and point into the docs repo, outside the session's working folder. The session reads them where they are. Don't copy the docs into the worktree, and don't start the session in the docs repo.
 
 `open_issue_session` and `open_pr_session` also start sessions, tied to an issue or a PR. Use them only if their definitions show they give the session its own worktree; otherwise `create_session` is the one that is known to.
 
