@@ -24,7 +24,8 @@ wrapper) and `jq`. On macOS: `brew install yq jq`.
 gh skill publish --dry-run            # check against the Agent Skills spec
 ```
 
-CI (`.github/workflows/validate.yml`) runs all six on every push to `main` and
+CI (`.github/workflows/validate.yml`) runs all of these except the `--skill`
+form (which `package.sh` calls for each skill) on every push to `main` and
 every pull request, so run them before pushing a change to a script or skill.
 
 The two test scripts have no way to run a single case. Each runs every case
@@ -68,9 +69,11 @@ can't be uploaded, so releases currently carry no zip.
 
 - They must run on macOS's own `/bin/bash` 3.2 as well as newer ones: no
   associative arrays, `mapfile`, `${var,,}` and the like.
-- Every line `validate.sh` prints starts with `error: `, `note: `, `ok: ` or
-  `validation failed: `. `test-validate.sh` fails a case if a raw message from
-  bash, jq or yq gets through, so catch tool errors and reword them.
+- When `validate.sh` could run (exit 0 or 1), every line it prints
+  starts with `error: `, `note: `, `ok: ` or `validation failed: `. `test-validate.sh` fails a case if a raw message from
+  bash, jq or yq gets through, so catch tool errors and reword them. Exit-2
+  messages may also have `usage: ` lines and indented continuation lines under
+  an `error: ` line.
 - Exit 1 means a problem was found in what was checked. Exit 2 means the script
   couldn't run (bad usage, missing tool).
 - Tests build each case as a small repository in a temporary folder, starting
@@ -82,7 +85,8 @@ can't be uploaded, so releases currently carry no zip.
 ## Writing skills
 
 - The folder name must equal the frontmatter `name`: lowercase letters, numbers
-  and hyphens.
+  and hyphens, at most 64 characters, with no hyphen at the start or end and
+  no two hyphens in a row.
 - Tools decide whether to load a skill from `description` alone, so lead with
   the main use and the words someone would use to ask for it.
 - Keep `license: MIT` in the frontmatter. Installs and zips carry only the
