@@ -107,6 +107,7 @@ Do this once for each work repo, and keep the facts per repository.
    - **Test data:** only if the project keeps data of the owner's. A separate copy of their real data (recommended), separate empty data, or their real data.
    - **Owner testing:** only if none of the issue's check-off steps are things a person does by hand. Ask whether to skip stage 3 for that issue.
    - **Docs:** only when at least one issue has a docs repo. When a PR changes something the docs describe, what should happen: open a docs PR, file a follow-up issue in the docs repo, or do nothing? (Default: file a follow-up issue.) Ask this once; the answer holds for every issue in the run. If the first docs repo only turns up when you learn a later issue's project, ask it then.
+   - **Sessions:** only if your app guide has a question for this step, such as the owner's yes to the sessions, their worktrees and the messages you send them. Ask it as the guide words it.
    - **Issue list:** on every run. Show every resolved issue, in order, as `repo#n: title` (e.g. `api#12: Add rate limits`), and ask them to confirm the list. When an issue's work repo differs from its issue repo, add it after an arrow (e.g. `infra-ops#41: Rotate the certificates → cluster-apps`).
    - Skip anything else they already answered in the request. The issue list is never skipped.
 3. If you have no way to notify the owner outside the app (see "Notifications"), tell them so now, in one line.
@@ -120,7 +121,7 @@ Start every session in this flow the way your app guide says: a new session of i
 
 **Working folder.** Start every session in the work repo's local clone. If the work repo isn't the current folder, use the option your app guide gives for the working folder. If it has none, start the session without a worktree and tell it in its brief to make its own worktree in the clone first (`git -C <clone> fetch origin && git -C <clone> worktree add <clone>-<name> -b <branch> origin/<base>`), work only there, and remove it when you say the issue is done. Put the work repo (`<owner>/<repo>`) and the issue reference in every brief, and tell the session to name the repository in every `gh` command.
 
-**When the app won't start it.** If the app refuses to start a session, follow your app guide. If it has nothing for the case, notify the owner and wait. Never do a session's work in this session instead.
+**When the app won't start it.** If the app refuses to start a session, or its tools' rules don't allow the session or its worktree (for example, they need a yes from the owner that you don't have), follow your app guide. If it has nothing for the case, stop there and notify the owner: say which session is blocked, what blocked it, and what yes or access from them would unblock it. Then wait. Never do a session's work in this session instead, and never have a session do its work in the clone's own checkout because a worktree couldn't be made.
 
 **Waiting.** After you start or message a session, wait for its report the way your app guide says. The one exception is owner testing, which can take hours: see stage 3.
 
@@ -254,7 +255,7 @@ Run stages 1, 2 and 4 again with the docs repo as the work repo: learn it as a p
 A notification is one short line that leads with what the owner should do. Send one when:
 - testing or a retest is ready
 - a decision is needed
-- a new session needs the owner's reply here before it can start (see "When the app won't start it")
+- a new session needs the owner's reply, yes or access before it can start (see "When the app won't start it")
 - something is blocked or failed in a way you can't route
 - a PR is ready for them to merge (for a docs PR, say that it goes in after its code PR)
 - each issue is done
