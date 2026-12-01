@@ -45,9 +45,9 @@ Start a thread only with the owner's yes to threads and worktrees.
    - Leave out `model` and `thinking` unless the owner asked for a specific one.
 3. **Keep what it returns.** A ready thread returns a `threadId` and a `hostId`: keep both, and pass both to every later call for that thread. If it returns only a `clientThreadId`, the thread is still being set up. A `clientThreadId` is not a thread id: never pass it where a `threadId` is asked for. Find the real one as "A thread that is still being set up" below says. Don't message or wait for the thread until you have it.
 
-**Where the work starts.** A worktree the app makes starts from the project's default branch as the app has it. That can be behind GitHub, or hold commits the owner hasn't pushed, and a rebase would carry those into the PR. So put this at the top of the brief of every thread you start, filled in with the one line that fits the session:
+**Where the work starts.** A worktree the app makes starts from the project's default branch as the app has it. That can be behind GitHub, or hold commits the owner hasn't pushed, and a rebase would carry those into the PR. So put this at the top of the brief of every thread you start with the `worktree` environment, filled in with the one line that fits the session. A thread started with the `local` environment never gets this text: it gets the text under "When `target` can't give the worktree" instead, which has these steps inside it, after the worktree is made.
 
-> Your worktree may not match GitHub. Before anything else, run `git fetch origin`. Then:
+> The app started you in a worktree of your own, which may not match GitHub. First check where you are: if your working folder is `<clone>` itself, you have no worktree. Then stop, run none of the commands below, and say so in your last message. Otherwise, before anything else, run `git fetch origin` in your worktree. Then:
 > - (coding session) Make your branch from GitHub's copy of the base branch, not from what the worktree had checked out: `git switch -c <branch> origin/<base>`.
 > - (review or testing session) Check out the PR's commit without a branch: `git fetch origin pull/<pr>/head`, then `git switch --detach FETCH_HEAD`.
 >
@@ -69,15 +69,18 @@ Never call `mcp__codex_app__create_worktree` yourself for another thread. It att
 
 Tell every thread in its brief to end each turn with its report as its last message, and not to send messages to your thread. You read its report yourself (see "Wait for a session").
 
-**When `target` can't give the worktree.** This is for when the owner has said yes to worktrees, and `mcp__codex_app__create_thread` fails or refuses with the `worktree` environment. Start the thread with `environment: {type: "local"}` instead, and put this at the top of its brief, filled in:
+**When `target` can't give the worktree.** This is for when the owner has said yes to worktrees, and `mcp__codex_app__create_thread` fails or refuses with the `worktree` environment. Start the thread with `environment: {type: "local"}` instead. Put this at the top of its brief, filled in with the one line of step 5 that fits the session. It takes the place of the "Where the work starts" text: never put both in one brief, because that text's commands would then run in the clone's own checkout.
 
-> Before anything else, make your own worktree. Change nothing in `<clone>` itself, and don't switch its branch.
+> You start in `<clone>` itself, which is the owner's checkout. Change nothing there: don't switch its branch, check anything out or commit in it. Before anything else, make your own worktree, in this order:
 > 1. Run `git -C <clone> fetch origin`.
 > 2. Read the definition of `mcp__codex_app__create_worktree`, then call it with `allowAsync: true`, `ref: "origin/<base>"`, `name: "<short name>"` and `sourceRoot: "<clone>"`. The owner agreed to this worktree, and this brief is the instruction to make it.
 > 3. If it returns an `operationId`, check it with `mcp__codex_app__get_worktree_creation_status` until it says completed or failed.
-> 4. Work only in the workspace folder it returns. It starts with no branch checked out. Follow the "Your worktree may not match GitHub" steps of this brief there.
+> 4. Work only in the workspace folder it returns. Run every later command there, never in `<clone>`.
+> 5. Only once you are in that folder, and never in `<clone>` itself, get onto the right commit. It starts with no branch checked out.
+>    - (coding session) Make your branch from GitHub's copy of the base branch: `git switch -c <branch> origin/<base>`.
+>    - (review or testing session) Check out the PR's commit without a branch: `git fetch origin pull/<pr>/head`, then `git switch --detach FETCH_HEAD`.
 >
-> If that tool isn't there, make the worktree with `git -C <clone> worktree add <clone>-<short name> -b <branch> origin/<base>` and work only there.
+> If that tool isn't there, make the worktree with `git -C <clone> worktree add --detach <clone>-<short name> origin/<base>`, work only there, and do step 5 there.
 >
 > If you can't make a worktree at all (the tool failed, or writing there is denied and the owner doesn't grant it), stop and say so in your last message. Don't do the work in `<clone>` instead.
 >
