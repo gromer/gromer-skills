@@ -41,9 +41,27 @@ Start a thread only with the owner's yes to threads and worktrees.
    - `prompt`: the brief, with the background (the issue, the flow so far and the owner's rules) at the top of it. There is no separate background field. The app shows it as a message in the new thread, so write it as plain prose a person can read.
    - `title`: the short name, e.g. `code-<n>`.
    - `target`: `{type: "project", projectId: <the project id>, environment: {type: "worktree"}}`.
-   - Leave `startingState` out of `environment`. The worktree then starts from the project's default branch, and the brief says which commit or branch the session works from. Set `startingState` only when the owner asked, in their own words, to start from a particular branch or git state, and use the exact name they gave. Never make up a branch name.
+   - Leave `startingState` out of `environment`. The worktree then starts from the project's default branch, which may not match GitHub, so put the "Where the work starts" text below in the brief. Set `startingState` only when the owner asked, in their own words, to start from a particular branch or git state, and use the exact name they gave. Never make up a branch name.
    - Leave out `model` and `thinking` unless the owner asked for a specific one.
-3. **Keep what it returns.** A ready thread returns a `threadId` and a `hostId`: keep both, and pass both to every later call for that thread. If it returns only a `clientThreadId`, the thread is still being set up. A `clientThreadId` is not a thread id: never pass it where a `threadId` is asked for. Read the definition of `list_threads`, find the thread by its title, and take its `threadId` and `hostId` from there. Don't message or wait for the thread until you have them.
+3. **Keep what it returns.** A ready thread returns a `threadId` and a `hostId`: keep both, and pass both to every later call for that thread. If it returns only a `clientThreadId`, the thread is still being set up. A `clientThreadId` is not a thread id: never pass it where a `threadId` is asked for. Find the real one as "A thread that is still being set up" below says. Don't message or wait for the thread until you have it.
+
+**Where the work starts.** A worktree the app makes starts from the project's default branch as the app has it. That can be behind GitHub, or hold commits the owner hasn't pushed, and a rebase would carry those into the PR. So put this at the top of the brief of every thread you start, filled in with the one line that fits the session:
+
+> Your worktree may not match GitHub. Before anything else, run `git fetch origin`. Then:
+> - (coding session) Make your branch from GitHub's copy of the base branch, not from what the worktree had checked out: `git switch -c <branch> origin/<base>`.
+> - (review or testing session) Check out the PR's commit without a branch: `git fetch origin pull/<pr>/head`, then `git switch --detach FETCH_HEAD`.
+>
+> Don't carry over any commit or change that was already in the worktree. If `git status` shows changes you didn't make, stop and say so in your last message.
+
+For a coding session this replaces "fetch and rebase" in the brief: a branch made from `origin/<base>` has nothing to rebase yet.
+
+**A thread that is still being set up.** When `mcp__codex_app__create_thread` returned only a `clientThreadId`, read the definition of `list_threads` and look for the new thread there. Take its `threadId` and `hostId` only when exactly one thread fits all of these, as far as that tool's output lets you check:
+
+- it is in the same project
+- its title is the one you set, or the app's tidied form of it
+- it was created after your `mcp__codex_app__create_thread` call
+
+A thread left from an earlier run has the same title, so the title alone is never enough. If no thread fits yet, look again after a short while, a few times at most. If still none fits, if more than one fits, or if the one that fits has no `threadId`, the flow is blocked (see "When a thread or its worktree can't be made"): tell the owner which thread you can't identify, and ask them to open it and confirm which one it is. Never guess between two, and never start a second thread for the same session to get around it.
 
 Never use the `projectless` form of `target`. It is for work without a repository.
 
@@ -57,7 +75,7 @@ Tell every thread in its brief to end each turn with its report as its last mess
 > 1. Run `git -C <clone> fetch origin`.
 > 2. Read the definition of `mcp__codex_app__create_worktree`, then call it with `allowAsync: true`, `ref: "origin/<base>"`, `name: "<short name>"` and `sourceRoot: "<clone>"`. The owner agreed to this worktree, and this brief is the instruction to make it.
 > 3. If it returns an `operationId`, check it with `mcp__codex_app__get_worktree_creation_status` until it says completed or failed.
-> 4. Work only in the workspace folder it returns. It starts with no branch checked out, so make your branch there before you commit.
+> 4. Work only in the workspace folder it returns. It starts with no branch checked out. Follow the "Your worktree may not match GitHub" steps of this brief there.
 >
 > If that tool isn't there, make the worktree with `git -C <clone> worktree add <clone>-<short name> -b <branch> origin/<base>` and work only there.
 >
@@ -81,6 +99,7 @@ The flow is blocked when any of these is true:
 - The app has no project for the work repo's clone or for the launch repo, or the project isn't a git repository.
 - `mcp__codex_app__create_thread` refuses or fails, and so does the `local` fallback above.
 - A thread reports that it couldn't make its own worktree.
+- A thread was created but you can't get its `threadId`: none fits, or more than one does (see "A thread that is still being set up").
 
 Then:
 
@@ -88,7 +107,7 @@ Then:
 2. Tell the owner plainly in this thread, and notify them:
    - which session is blocked, by its short name and issue
    - what blocked it: the tool rule in a few words, or the error as the tool gave it
-   - what would unblock it: their yes to the threads or the worktrees, or the access or setup that is missing (for example, adding the clone as a project in the app, or granting a thread write access to its worktree)
+   - what would unblock it: their yes to the threads or the worktrees, or the access or setup that is missing (for example, adding the clone as a project in the app, granting a thread write access to its worktree, or confirming which thread is the new one)
 3. Wait for their answer in this thread. When it removes the block, carry on from the step that stopped.
 
 While it is blocked:
