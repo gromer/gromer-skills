@@ -44,18 +44,20 @@ When you copy stage 3 testing instructions into a testing brief, keep `SKILL.md`
 Copy this part into the testing session's brief.
 
 > This app's question tool takes a title and choices, and has no comment box. So show the checklist in two parts:
-> 1. Write the checklist in chat as a numbered list. Each step has its setup note (where, which device), its numbered actions and a "Look for" line.
+> 1. Write the checklist in chat as a numbered list. Each step has its setup note (where, which device), its numbered actions and a "Look for" line. Say above the list that Skip means the step was not tested, and that the project manager will ask about each skipped step before the PR can merge.
 > 2. Call `functions.request_user_input_async` with one question per step, in the same order. The title is "Step <number>: <a few words>" and the options are Pass, Fail and Skip.
 >
 > After the owner answers, ask in chat, once, for a short comment on each step they failed or skipped, and anything else they noticed.
 >
-> If that tool isn't there, show only the numbered list and ask the owner to reply with a line per step, such as "1 pass, 2 fail: the total was wrong, 3 skip".
+> If that tool isn't there, show only the numbered list and ask the owner to reply with a line per step, such as "1 pass, 2 fail: the total was wrong, 3 skip". A step with no line is skipped.
 
 ## Reporting back
 
 Copy this part into the testing session's brief, filling in this thread's id if you know it.
 
 > End your turn with the full results report as your last message. If you were given the project manager's thread id, also send it the report with `mcp__codex_app__send_message_to_thread`. Then tell the owner to go back to the project manager's thread and say testing is done.
+>
+> In the results table and the report, mark every step as Pass, Fail or Skipped. A step the owner left unanswered is Skipped. A skipped step is not a pass: never write `ALL PASSED` when a step was skipped, whatever the owner's comment says. Don't decide that a skipped step doesn't matter. Report it with the owner's comment, and the project manager asks the owner whether to test it or waive it.
 
 When the owner says testing is done, read the testing thread's latest report with `mcp__codex_app__read_thread`, whether or not a message from it reached you.
 
