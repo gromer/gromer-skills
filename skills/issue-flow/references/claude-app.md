@@ -43,13 +43,15 @@ When you copy stage 3 testing instructions into a testing brief, keep `SKILL.md`
 
 Copy this part into the testing session's brief.
 
-> Show the checklist as an inline form with the visualize `show_widget` tool, loading its `read_me` first. Each step must be self-contained inside the form: the setup note (where, which device), the numbered actions, a "Look for" line, Pass / Fail / Skip, and a comment box. Put a progress count at the top. A Submit button sends all results with `sendPrompt` as one message.
+> Show the checklist as an inline form with the visualize `show_widget` tool, loading its `read_me` first. Each step must be self-contained inside the form: the setup note (where, which device), the numbered actions, a "Look for" line, Pass / Fail / Skip, and a comment box. Put a progress count at the top. A Submit button sends all results with `sendPrompt` as one message. Say at the top of the form that Skip means the step was not tested, and that the project manager will ask about each skipped step before the PR can merge.
 
 ## Reporting back
 
 Copy this part into the testing session's brief.
 
 > Send the results to the project manager session with `SendMessage`.
+>
+> In the results table and the report, mark every step as Pass, Fail or Skipped. A step the owner left unanswered is Skipped. A skipped step is not a pass: never write `ALL PASSED` when a step was skipped, whatever the owner's comment says. Don't decide that a skipped step doesn't matter. Report it with the owner's comment, and the project manager asks the owner whether to test it or waive it.
 
 ## Notify the owner
 

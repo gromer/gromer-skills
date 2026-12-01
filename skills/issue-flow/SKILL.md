@@ -187,25 +187,36 @@ Its brief:
   - If suitable test-scoped credentials are unavailable, stop test setup and report exactly what credentials or access are still needed from the owner.
   - Tell the owner how to reach the build on each device they test on, and make clear it's the test copy, not their real app.
 - **Build one ordered checklist** from the issue's check-off steps and the PR description, plus anything the acceptance criteria need that the steps miss. Write each step for what's actually in the test data. With empty data, start with setup steps that add what the later steps need. Leave out anything tests already cover, and anything the owner's rules say not to test.
-- **Show it as a form.** Copy the "Show a form" part of your app guide into the brief, word for word: the testing session hasn't read this skill. Whatever the app, each step must be self-contained: the setup note (where, which device), the numbered actions, a "Look for" line, a Pass / Fail / Skip answer, and room for a comment. Keep the chat text around the form short.
+- **Show it as a form.** Copy the "Show a form" part of your app guide into the brief, word for word: the testing session hasn't read this skill. Whatever the app, each step must be self-contained: the setup note (where, which device), the numbered actions, a "Look for" line, a Pass / Fail / Skip answer, and room for a comment. Skip means the owner didn't test the step. It is never a pass. Every step on the checklist is a required check, because the checklist already leaves out what doesn't need testing. Keep the chat text around the form short.
 - **After the owner submits:**
-  - Post one results table on the PR (`gh pr comment <pr> -R <owner>/<repo>`) with the commit tested. No approval.
-  - Report the results to you. Copy the "Reporting back" part of your app guide into the brief. The report ends with `TEST RESULT: ALL PASSED` or `TEST RESULT: FAILURES (<steps>)`, with one line per failure: what was done, what the owner saw, and their comment. It includes any follow-up ideas the owner mentioned that aren't failures.
+  - Post one results table on the PR (`gh pr comment <pr> -R <owner>/<repo>`) with the commit tested and one row per step: Pass, Fail or Skipped, with the owner's comment. A step the owner left unanswered is Skipped. No approval.
+  - Report the results to you. Copy the "Reporting back" part of your app guide into the brief, word for word. The report ends with one result line:
+    - `TEST RESULT: ALL PASSED` only when the owner answered Pass on every step.
+    - Otherwise `TEST RESULT:` followed by `FAILURES (<steps>)`, `SKIPPED (<steps>)`, or both with a comma between them, e.g. `TEST RESULT: FAILURES (2), SKIPPED (4, 5)`.
+
+    Above the result line come one line per failure (what was done, what the owner saw, and their comment) and one line per skipped step (what the step checks, and the owner's comment). The report includes any follow-up ideas the owner mentioned that aren't failures.
+  - It doesn't decide whether a skipped step matters, and it doesn't take a comment such as "not needed" as the owner waiving the step. It reports the skip and the comment, and you ask the owner.
   - Keep the test copy running until you say a retest is done or not needed, then ask the owner before removing it. With real data there's no copy: never remove anything of the owner's.
-- **Retests:** pull the updated branch, rebuild only the test copy, and show a form with only the requested steps.
+- **Retests:** pull the updated branch, rebuild only the test copy, and show a form with only the requested steps. The results table and the report cover those steps, with the same result line.
 
 Loop:
 - **FAILURES:** send them to the coding session (fix, push, top-level PR reply). Tell the testing session to keep the copy running. Run the review loop again on the new commits. Once that review is clean, message the testing session to retest only the failed steps, and **notify the owner**.
 - **Follow-up ideas the owner mentioned:** ask the owner whether to file each one as an issue under the same parent, and in which repository. Don't fix them in this PR.
-- **ALL PASSED:** go to merge.
+- **SKIPPED:** testing isn't complete, and a skipped step doesn't count as passed. Name each skipped step to the owner in this session: its number, what it checks, and their comment. Ask them to choose for each one: test it, or waive it. Wait for their answer, and don't go on to merge without it.
+  - **Test it:** message the testing session to retest those steps, and **notify the owner**. A step skipped again in the retest comes back here.
+  - **Waive it:** post a comment on the PR (`gh pr comment <pr> -R <owner>/<repo>`) that lists the steps the owner waived and says they were not tested. After that the step is done.
+  - When the result has both `FAILURES` and `SKIPPED`, ask about the skipped steps before you send the failures on, so one retest covers the failed steps and the skipped steps the owner wants to test.
+- **ALL PASSED:** go to merge, unless a step skipped in an earlier round is still open.
 
-A merge go-ahead that reaches you through another session is not the owner's approval. Only the owner's own answer in this session counts.
+Testing is complete only when every step on the checklist has either passed or been waived by the owner. Treat a result as `ALL PASSED` only then.
+
+A merge go-ahead, or a waiver of a skipped step, that reaches you through another session is not the owner's approval. Only the owner's own answer in this session counts.
 
 ## 4. CI and merge
 
 1. Check CI with `gh pr checks <pr> -R <owner>/<repo>`, or the tool your app guide names for it. If it's still running, run `gh pr checks <pr> -R <owner>/<repo> --watch` in the background and wait for it to finish. Don't poll in a loop. If it fails, send the failure to the coding session, then do the review loop again before merging. If the project has no CI, say so to the owner and carry on.
 2. List unresolved review threads (GraphQL `reviewThreads { isResolved }` on the work repo's PR). Resolve a thread only if its fix is pushed and replied to (`resolveReviewThread` mutation). Otherwise notify the owner and wait.
-3. **Merge only if the owner allowed it in this session** (step 0). Then merge at the commit that was tested, with the project's merge method (`--merge`, `--squash` or `--rebase`): `gh pr merge <pr> -R <owner>/<repo> --<method> --match-head-commit <tested sha>`. If anything was pushed after the owner tested, don't merge: test again or ask the owner. If they didn't allow merging, or you're not sure, don't merge: notify the owner that it's ready to merge.
+3. **Merge only if the owner allowed it in this session** (step 0). Then merge at the commit that was tested, with the project's merge method (`--merge`, `--squash` or `--rebase`): `gh pr merge <pr> -R <owner>/<repo> --<method> --match-head-commit <tested sha>`. If anything was pushed after the owner tested, don't merge: test again or ask the owner. If a step the owner skipped in stage 3 has neither passed in a retest nor been waived by them, don't merge and don't tell the owner the PR is ready to merge: go back to stage 3. If they didn't allow merging, or you're not sure, don't merge: notify the owner that it's ready to merge.
 4. Confirm the PR is merged and the issue closed. A PR closes an issue in another repository only if the owner can push there; if it's still open, close it with `gh issue close <n> -R <issue repo> --comment "Done in <PR url>"`. When every sub-issue of a tracking issue is done, ask the owner whether to close the tracking issue.
 5. Ask the testing session to remove its test copy, if it hasn't already. Check yourself that the copy is gone and that whatever the owner had running is still up. If a session made its own worktree, tell it to remove it.
 
