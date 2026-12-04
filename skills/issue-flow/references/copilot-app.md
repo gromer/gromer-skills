@@ -29,7 +29,7 @@ It isn't known yet whether `create_session` can set a session's model. Read its 
 - **If it has them,** set them to the role's choice when you start each session. For the step-0 question, offer the values the definition allows, up to this session's own model and effort. Never offer a model above this session's.
 - **If it has neither,** the app can't choose models. Say so once in step 0, as `SKILL.md` says, and don't ask the question. Every session runs on the app's default.
 - **Check what it got.** If `get_session` reports a session's model, read it after the session starts. If it doesn't, skip this check.
-- **A higher model.** If the owner asks for a model above this session's, say that the project manager has to be started on that model. Don't start the session and then switch its model.
+- **A higher model.** If the owner asks for a model above this session's, say that the orchestrator has to be started on that model. Don't start the session and then switch its model.
 
 ## Message a session
 
@@ -61,7 +61,7 @@ Copy this part into the testing session's brief.
 > - `step_<number>`: an `enum` of Pass, Fail and Skip. Its title is "Step <number>: <a few words>". Its description holds the setup note (where, which device), the numbered actions and the "Look for" line.
 > - `step_<number>_comment`: optional text, titled "Comment on step <number>".
 >
-> Put how to reach the test build, and that it is the test copy, in `message`. Say there too that Skip means the step was not tested, and that the project manager will ask about each skipped step before the PR can merge.
+> Put how to reach the test build, and that it is the test copy, in `message`. Say there too that Skip means the step was not tested, and that the orchestrator will ask about each skipped step before the PR can merge.
 >
 > If the checklist has more than eight steps, or the app refuses the form, split it into several forms of up to five steps each and show them one after another. Say in each `message` which steps it holds, such as "Steps 6 to 10 of 12".
 
@@ -69,9 +69,9 @@ Copy this part into the testing session's brief.
 
 Copy this part into the testing session's brief, filling in this session's id if you know it.
 
-> End your turn with the full results report as your last message. If you were given the project manager's session id, also send it the report with `send_session_message`. Then tell the owner to go back to the project manager's session and say testing is done.
+> End your turn with the full results report as your last message. If you were given the orchestrator's session id, also send it the report with `send_session_message`. Then tell the owner to go back to the orchestrator's session and say testing is done.
 >
-> In the results table and the report, mark every step as Pass, Fail or Skipped. A step the owner left unanswered is Skipped. A skipped step is not a pass: never write `ALL PASSED` when a step was skipped, whatever the owner's comment says. Don't decide that a skipped step doesn't matter. Report it with the owner's comment, and the project manager asks the owner whether to test it or waive it.
+> In the results table and the report, mark every step as Pass, Fail or Skipped. A step the owner left unanswered is Skipped. A skipped step is not a pass: never write `ALL PASSED` when a step was skipped, whatever the owner's comment says. Don't decide that a skipped step doesn't matter. Report it with the owner's comment, and the orchestrator asks the owner whether to test it or waive it.
 
 When the owner says testing is done, read the testing session's latest report with `get_session`, whether or not a message from it reached you.
 

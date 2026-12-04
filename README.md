@@ -10,7 +10,7 @@ work. The "Works in" column below says where each skill works.
 
 | Skill | What it does | Works in | Upload to the Claude apps |
 |---|---|---|---|
-| [issue-flow](skills/issue-flow/SKILL.md) | Takes GitHub issues from plan to merged PR by running coding, review and owner-testing sessions as a project manager. | The Claude, ChatGPT and GitHub Copilot desktop apps (it needs an app's session tools). Not their command-line tools. See [issue-flow notes](#issue-flow-notes). | No. Install it with the GitHub CLI or as a plugin instead; see [In the Claude apps](#in-the-claude-apps-claudeai-and-desktop). |
+| [issue-flow](skills/issue-flow/SKILL.md) | Takes GitHub issues from plan to merged PR by running coding, review and owner-testing sessions as an orchestrator. | The Claude, ChatGPT and GitHub Copilot desktop apps (it needs an app's session tools). Not their command-line tools. See [issue-flow notes](#issue-flow-notes). | No. Install it with the GitHub CLI or as a plugin instead; see [In the Claude apps](#in-the-claude-apps-claudeai-and-desktop). |
 
 ## Install
 
@@ -148,7 +148,7 @@ notifications, see the [issue-flow README](skills/issue-flow/README.md).
 You can set the model and effort of its coding, review and testing sessions in
 your `/issue-flow` request or in the project's `AGENTS.md` or `CLAUDE.md`, for
 example `issue-flow sub-sessions: coding opus-5.5 high, review sonnet-5.5 medium, testing same`.
-It never goes above the project manager's own model. See the
+It never goes above the orchestrator's own model. See the
 [issue-flow README](skills/issue-flow/README.md#prepare-your-project).
 
 ## Adding a skill
