@@ -1,6 +1,6 @@
 # App guide: GitHub Copilot app
 
-How to do the six things `SKILL.md` names, in the GitHub Copilot app.
+How to do the seven things `SKILL.md` names, in the GitHub Copilot app.
 
 The tool and parameter names below come from the app's own list of its tools, and haven't been tried in a full run. Before the first call to each tool, read its definition as your app shows it. Where the definition differs from this file, follow the definition. If a tool named here is missing, use the fallback given for it; if none is given, tell the owner which tool is missing and stop.
 
@@ -21,6 +21,15 @@ Keep the session id it returns: every later call needs it.
 `open_issue_session` and `open_pr_session` also start sessions, tied to an issue or a PR. Use them only if their definitions show they give the session its own worktree; otherwise `create_session` is the one that is known to.
 
 Don't use `task` for the sessions in this flow. It starts a subagent inside this session, which the owner can't open on their own.
+
+## Choose a session's model
+
+It isn't known yet whether `create_session` can set a session's model. Read its definition for a model field and an effort (or reasoning) field.
+
+- **If it has them,** set them to the role's choice when you start each session. For the step-0 question, offer the values the definition allows, up to this session's own model and effort. Never offer a model above this session's.
+- **If it has neither,** the app can't choose models. Say so once in step 0, as `SKILL.md` says, and don't ask the question. Every session runs on the app's default.
+- **Check what it got.** If `get_session` reports a session's model, read it after the session starts. If it doesn't, skip this check.
+- **A higher model.** If the owner asks for a model above this session's, say that the project manager has to be started on that model. Don't start the session and then switch its model.
 
 ## Message a session
 

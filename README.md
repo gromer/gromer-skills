@@ -145,6 +145,12 @@ Adding this repository as a marketplace does neither.
 For how to install and run the skill, prepare a project, and receive
 notifications, see the [issue-flow README](skills/issue-flow/README.md).
 
+You can set the model and effort of its coding, review and testing sessions in
+your `/issue-flow` request or in the project's `AGENTS.md` or `CLAUDE.md`, for
+example `issue-flow sub-sessions: coding opus-5.5 high, review sonnet-5.5 medium, testing same`.
+It never goes above the project manager's own model. See the
+[issue-flow README](skills/issue-flow/README.md#prepare-your-project).
+
 ## Adding a skill
 
 1. Create `skills/<skill-name>/SKILL.md`. Start from

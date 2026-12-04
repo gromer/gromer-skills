@@ -1,6 +1,6 @@
 # App guide: ChatGPT desktop app
 
-How to do the six things `SKILL.md` names, in the ChatGPT desktop app, where a session is called a thread.
+How to do the seven things `SKILL.md` names, in the ChatGPT desktop app, where a session is called a thread.
 
 The tool and parameter names below come from the app's own list of its tools, and haven't been tried in a full run. Before the first call to each tool, read its definition as your app shows it. Where the definition differs from this file, follow the definition. If a tool named here is missing, use the fallback given for it; if none is given, tell the owner which tool is missing and stop.
 
@@ -20,6 +20,15 @@ Keep the thread id it returns: every later call needs it.
 **Docs paths.** When a brief gives docs paths, they are absolute and point into the docs repo, outside the session's working folder. The session reads them where they are. Don't copy the docs into the worktree, and don't start the session in the docs repo. The one exception is a docs PR (stage 5 of `SKILL.md`): its coding and review sessions start in the docs repo's local clone, each in its own worktree, like any work repo's.
 
 Don't use `collaboration.spawn_agent` for the sessions in this flow. It starts a subagent inside this thread, which the owner can't open on their own.
+
+## Choose a session's model
+
+It isn't known yet whether `mcp__codex_app__create_thread` can set a thread's model. Read its definition for a model field and an effort (or reasoning) field.
+
+- **If it has them,** set them to the role's choice when you start each thread. For the step-0 question, offer the values the definition allows, up to this thread's own model and effort. Never offer a model above this thread's.
+- **If it has neither,** the app can't choose models. Say so once in step 0, as `SKILL.md` says, and don't ask the question. Every thread runs on the app's default.
+- **Check what it got.** If `mcp__codex_app__read_thread` reports a thread's model, read it after the thread starts. If it doesn't, skip this check.
+- **A higher model.** If the owner asks for a model above this thread's, say that the project manager has to be started on that model. Don't start the thread and then switch its model.
 
 ## Message a session
 

@@ -112,6 +112,22 @@ date.
 On every run it shows the issues it resolved, each as `repo#n: title`, and asks
 you to confirm the list. Other questions you already answered are skipped.
 
+You can choose the model and effort for each kind of sub-session: coding,
+review and testing. Name them after the issues in your `/issue-flow` request
+(for example `/issue-flow 12 review on sonnet`), or in the project's
+`AGENTS.md` or `CLAUDE.md`:
+
+```markdown
+issue-flow sub-sessions: coding opus-5.5 high, review sonnet-5.5 medium, testing same
+```
+
+The request wins over the instruction file. For a kind set in neither, the flow
+asks you at the start, with "same as this session" as the default. It never
+offers a model above the one the project manager runs on: to use a higher one,
+start the project manager on it. Where the app can't choose a sub-session's
+model, the flow says so once and doesn't ask, and you can switch each session
+in the app.
+
 ## Notifications
 
 The Claude desktop app can send its own notification. For ChatGPT and GitHub

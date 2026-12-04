@@ -118,16 +118,17 @@ skill today, can't be uploaded, so releases currently carry no zip.
   it costs the skill its upload zip.
 
 `issue-flow` is written for three desktop apps at once. `SKILL.md` holds the
-flow and names six abstract actions (start a session, message a session, wait
-for a session, ask the owner, show a form, notify the owner) without saying
-which tool does each. Each file in `skills/issue-flow/references/` is one app's
-guide: it maps those actions to that app's tools.
+flow and names seven abstract actions (start a session, choose a session's
+model, message a session, wait for a session, ask the owner, show a form, notify
+the owner) without saying which tool does each. Each file in
+`skills/issue-flow/references/` is one app's guide: it maps those actions to
+that app's tools.
 
 The one place `SKILL.md` names app tools is the table in its "Which app" step,
 which uses them to tell the apps apart and pick the guide. Leave that table in
 place, and keep app-specific tool names out of the rest of `SKILL.md`.
 
-The three guides also share sections beyond the six actions: "Test-build
+The three guides also share sections beyond the seven actions: "Test-build
 credential boundary", "Reporting back", "Check CI" and "Naming sessions to the
 owner". When the flow gains or changes an action, or one of these shared
 sections changes, update all three guides.
