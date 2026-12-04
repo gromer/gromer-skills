@@ -38,9 +38,9 @@ knowing:
 
 Add any other field only when a tool needs it. The Claude apps reject an
 uploaded skill whose frontmatter has any key other than `name`, `description`,
-`license`, `compatibility`, `metadata` and `allowed-tools`. For a skill with
-any other key, `./scripts/package.sh` skips the skill, and releases have no zip
-for it.
+`license`, `compatibility`, `metadata` and `allowed-tools`. If a skill has any
+other key, `./scripts/package.sh` skips it, so releases carry no zip for that
+skill.
 
 Supporting files go next to `SKILL.md`, in `scripts/`, `references/` or
 `assets/`, and are referred to by relative path from the skill.
