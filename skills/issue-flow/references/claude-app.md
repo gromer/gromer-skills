@@ -1,18 +1,18 @@
 # App guide: Claude desktop app
 
-How to do the six things `SKILL.md` names, in the Claude desktop app.
+How to do the seven things `SKILL.md` names, in the Claude desktop app.
 
 ## Load the tools
 
 The app lists these tools without loading them. Load them together in one ToolSearch call:
 
-`select:mcp__ccd_session__start_session,SendMessage,PushNotification,mcp__ccd_pr__get_status,mcp__ccd_session_mgmt__list_sessions`
+`select:mcp__ccd_session__start_session,SendMessage,PushNotification,mcp__ccd_pr__get_status,mcp__ccd_session_mgmt__list_sessions,mcp__ccd_session_mgmt__get_session`
 
 If `start_session` isn't there after that, tell the owner this needs the desktop app's session tools, and stop.
 
 ## Start a session
 
-Use `mcp__ccd_session__start_session`: initiation `user_asked`, context `fresh`, `use_worktree: true`, `wake_when_done: true`, a short `name` (e.g. `code-<n>`), the brief as `prompt`, and a `background` of the issue, the flow so far and the owner's rules. Write a bold title line and one sentence just before the call.
+Use `mcp__ccd_session__start_session`: initiation `user_asked`, context `fresh`, `use_worktree: true`, `wake_when_done: true`, a short `name` (e.g. `code-<n>`), the brief as `prompt`, a `background` of the issue, the flow so far and the owner's rules, and the role's `model` and `effort` (see the next section). Write a bold title line and one sentence just before the call.
 
 **Working folder.** If the work repo isn't the launch repo (the current folder), use `start_session`'s option for the working folder. If it has none, start with `use_worktree: false` and have the session make its own worktree, as `SKILL.md` says.
 
@@ -22,6 +22,16 @@ Use `mcp__ccd_session__start_session`: initiation `user_asked`, context `fresh`,
 - Notify the owner to reply in this session. Any short reply works, e.g. "Reply here to start review of PR <pr>".
 - When they reply, start the session in that turn.
 - Don't say a card was made or that the owner should click anything. No card is made.
+
+## Choose a session's model
+
+`start_session` takes `model` and `effort`, with context `fresh` only. Leave either out to give the session the same as this one.
+
+- **Model.** A valid id is one the app's model picker lists. This session's own model is the ceiling: the app gives a sub-session this session's model or a cheaper family, and ignores a higher one without an error. So never offer a model above this session's.
+- **Effort.** At or below this session's effort.
+- **Choices for the step-0 question.** This session's model plus the cheaper families, each with the effort levels up to this session's. Get this session's exact model id from `mcp__ccd_session_mgmt__get_session` on this session. If you need the exact ids of the cheaper ones, `mcp__ccd_session_mgmt__set_session_model` on this session with an id that doesn't exist returns the list of valid ids and changes nothing. Use it only that way: never change this session's model.
+- **Check what it got.** After the session starts, call `mcp__ccd_session_mgmt__get_session` with its id and read its `model`.
+- **A higher model.** If the owner asks for a model above this session's, say that the project manager has to be started on that model. Don't start the sub-session and then switch it with `set_session_model`.
 
 ## Message a session
 

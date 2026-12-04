@@ -3,7 +3,7 @@ name: issue-flow
 description: Take one or more GitHub issues, from this repo or others, from plan to merged PR by running sub-sessions as a project manager. A coding session opens the PR; a review session posts inline comments until a review is clean; an owner-testing session walks the owner through a checklist form; then CI, merge, and a notification to the owner. Issues can be given as numbers, repo#n, owner/repo#n or issue URLs, and an issue in a metadata repo can send its work to another repo. Works in any GitHub project whose instruction files (AGENTS.md or CLAUDE.md) say how to test and run it. Use when the owner runs /issue-flow with issue references.
 license: MIT
 compatibility: Works in the Claude, ChatGPT and GitHub Copilot desktop apps, because it needs an app's session tools. It doesn't work in their command-line tools.
-argument-hint: "[issue ref] [more issue refs, in order] — 12, repo#12, owner/repo#12, or an issue URL"
+argument-hint: "[issue ref] [more issue refs, in order] [optional sub-session models] — 12, repo#12, owner/repo#12, or an issue URL; e.g. 12 review on sonnet"
 disable-model-invocation: true
 ---
 
@@ -44,9 +44,10 @@ Two more repositories matter when the owner runs this from a repository of docs 
 
 ## What the app guide gives you
 
-The rest of this file names six things without saying which tool does them. Your app guide says how to do each one in your app:
+The rest of this file names seven things without saying which tool does them. Your app guide says how to do each one in your app:
 
 - **Start a session:** a new session the owner can open, with its own worktree, a short name and a brief.
+- **Choose a session's model:** which models and effort levels the app can give a new session, how to set them when you start it, and how to check what it actually got. Some apps can't choose at all.
 - **Message a session:** send a follow-up to a session you started.
 - **Wait for a session:** learn that a session has finished its turn, and read its report.
 - **Ask the owner:** put questions with choices to the owner in this session.
@@ -95,6 +96,7 @@ Do this once for each work repo, and keep the facts per repository.
    - **Review look-fors:** what a reviewer should check in this project beyond the general list in stage 2.
    - **The owner's rules for the project:** product rules, naming, what's low priority, what to leave out of testing.
    - **Merge rules:** who merges and which merge method.
+   - **Session models:** the model, the effort, or both, for each sub-session role: coding, review and testing. For example: `issue-flow sub-sessions: coding opus-5.5 high, review sonnet-5.5 medium, testing same`. Unlike the other facts, a missing one isn't asked about here. It falls to the step-0 question.
 3. If a fact you need is missing, ask the owner. Don't guess, and don't copy it from another project. Tell them which instruction file it belongs in so the next run finds it; don't add it yourself.
    - **Docs-only work is the exception.** When the work repo is markdown only and its instruction files give no test or run steps, there are none: don't ask the owner for them. Say in the briefs that the project has no tests to run and no build to run.
 
@@ -107,8 +109,11 @@ Do this once for each work repo, and keep the facts per repository.
    - **Test data:** only if the project keeps data of the owner's. A separate copy of their real data (recommended), separate empty data, or their real data.
    - **Owner testing:** only if none of the issue's check-off steps are things a person does by hand. Ask whether to skip stage 3 for that issue.
    - **Docs:** only when at least one issue has a docs repo. When a PR changes something the docs describe, what should happen: open a docs PR, file a follow-up issue in the docs repo, or do nothing? (Default: file a follow-up issue.) Ask this once; the answer holds for every issue in the run. If the first docs repo only turns up when you learn a later issue's project, ask it then.
+   - **Sub-session models:** the model and effort for coding, review and testing. The default for each is "same as this session". Offer only what your app guide says the app can give a new session, and never a model above this session's own. Skip a role the request or the project facts already set, and skip the whole question when all three are set. If the app can't choose models at all, don't ask: say once that sub-sessions run on the app's default and that the owner can switch each one in the app.
    - **Issue list:** on every run. Show every resolved issue, in order, as `repo#n: title` (e.g. `api#12: Add rate limits`), and ask them to confirm the list. When an issue's work repo differs from its issue repo, add it after an arrow (e.g. `infra-ops#41: Rotate the certificates → cluster-apps`).
    - Skip anything else they already answered in the request. The issue list is never skipped.
+
+   Words in the owner's `/issue-flow` request after the issue references can set sub-session models, for example "sub-sessions on Opus, review on Sonnet". For each role, the request wins over the project facts, and both win over the question. If the owner asks for a model above this session's, don't start a session on it and don't switch a session's model after it starts. Tell them this session can only give sub-sessions its own model or a lower one, so they should start the project manager on the model they want and run `/issue-flow` again. Ask whether to go on with this session's model for that role instead.
 3. If you have no way to notify the owner outside the app (see "Notifications"), tell them so now, in one line.
 4. Set a task list with one step per stage below, for each issue, if your app has a task list tool.
 
@@ -117,6 +122,8 @@ Work through the issues one at a time, in order. Start the next one only after t
 ## Starting a session
 
 Start every session in this flow the way your app guide says: a new session of its own, not a subagent inside this one, in its own worktree, with a short name (e.g. `code-<n>`) and the brief. Give it the background too: the issue, the flow so far and the owner's rules. A session knows nothing about this one except what you give it.
+
+**Model.** Start each session on its role's model and effort, set the way your app guide says. Once it has started, check the model it got the way the guide says. If that differs from the one chosen, tell the owner in one line and carry on. Don't stop the flow for it.
 
 **Working folder.** Start every session in the work repo's local clone. If the work repo isn't the current folder, use the option your app guide gives for the working folder. If it has none, start the session without a worktree and tell it in its brief to make its own worktree in the clone first (`git -C <clone> fetch origin && git -C <clone> worktree add <clone>-<name> -b <branch> origin/<base>`), work only there, and remove it when you say the issue is done. Put the work repo (`<owner>/<repo>`) and the issue reference in every brief, and tell the session to name the repository in every `gh` command.
 
@@ -243,7 +250,7 @@ File one issue in the docs repo: `gh issue create -R <docs owner>/<docs repo>`. 
 
 ### Docs PR
 
-Run stages 1, 2 and 4 again with the docs repo as the work repo: learn it as a project first (step 0), and start its sessions in the docs repo's local clone. There is no stage 3: a docs PR gets no owner testing. What changes:
+Run stages 1, 2 and 4 again with the docs repo as the work repo: learn it as a project first (step 0), and start its sessions in the docs repo's local clone. There is no stage 3: a docs PR gets no owner testing. Its coding and review sessions use the models chosen for coding and review. What changes:
 
 - **Coding session** (name e.g. `docs-<n>`). Its brief gives the code PR's link, the issue reference, and the `DOCS` line with the lines under it. In scope: make the named docs match the code PR, and nothing else. It reads the code PR's diff (`gh pr diff <code pr> -R <code owner>/<code repo>`) and changes nothing in the code repo. **Done** = a PR against the docs repo's default branch whose description links the code PR by its full URL and the issue, without a "Closes" line: the code PR closes the issue.
 - **Review loop.** A review session of its own (name e.g. `review-docs-<docs pr>`), with the same brief as stage 2. It makes no changes, in the docs repo or anywhere else. It checks the docs PR against the code PR's diff and the lines under the `DOCS` line. Its reports end with the verdict and carry no `DOCS` line.
