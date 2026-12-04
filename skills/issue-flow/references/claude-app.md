@@ -29,9 +29,11 @@ Use `mcp__ccd_session__start_session`: initiation `user_asked`, context `fresh`,
 
 - **Model.** A valid id is one the app's model picker lists. This session's own model is the ceiling: the app gives a sub-session this session's model or a cheaper family, and ignores a higher one without an error. So never offer a model above this session's.
 - **Effort.** At or below this session's effort.
-- **Choices for the step-0 question.** This session's model plus the cheaper families, each with the effort levels up to this session's. Get this session's exact model id from `mcp__ccd_session_mgmt__get_session` on this session. If you need the exact ids of the cheaper ones, `mcp__ccd_session_mgmt__set_session_model` on this session with an id that doesn't exist returns the list of valid ids and changes nothing. Use it only that way: never change this session's model.
+- **Choices for the step-0 question.** Call `mcp__ccd_session_mgmt__get_session` with `session_id: "self"` to read this session's model and effort. Offer that model and the cheaper families by the names the app's model picker shows, each with the effort levels up to this session's, and pass the id the owner picks to `start_session`. The next step catches an id the app didn't accept.
 - **Check what it got.** After the session starts, call `mcp__ccd_session_mgmt__get_session` with its id and read its `model`.
-- **A higher model.** If the owner asks for a model above this session's, say that the project manager has to be started on that model. Don't start the sub-session and then switch it with `set_session_model`.
+- **A higher model.** If the owner asks for a model above this session's, say that the project manager has to be started on that model. Don't start the sub-session and then switch its model.
+
+Never call `mcp__ccd_session_mgmt__set_session_model` in this flow, on this session or any other, not even to look up model ids: it can change a session's model or ask the owner to approve a change.
 
 ## Message a session
 
