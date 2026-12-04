@@ -31,7 +31,7 @@ Use `mcp__ccd_session__start_session`: initiation `user_asked`, context `fresh`,
 - **Effort.** At or below this session's effort.
 - **Choices for the step-0 question.** Call `mcp__ccd_session_mgmt__get_session` with `session_id: "self"` to read this session's model and effort. Offer that model and the cheaper families by the names the app's model picker shows, each with the effort levels up to this session's, and pass the id the owner picks to `start_session`. The next step catches an id the app didn't accept.
 - **Check what it got.** After the session starts, call `mcp__ccd_session_mgmt__get_session` with its id and read its `model`.
-- **A higher model.** If the owner asks for a model above this session's, say that the project manager has to be started on that model. Don't start the sub-session and then switch its model.
+- **A higher model.** If the owner asks for a model above this session's, say that the orchestrator has to be started on that model. Don't start the sub-session and then switch its model.
 
 Never call `mcp__ccd_session_mgmt__set_session_model` in this flow, on this session or any other, not even to look up model ids: it can change a session's model or ask the owner to approve a change.
 
@@ -55,15 +55,15 @@ When you copy stage 3 testing instructions into a testing brief, keep `SKILL.md`
 
 Copy this part into the testing session's brief.
 
-> Show the checklist as an inline form with the visualize `show_widget` tool, loading its `read_me` first. Each step must be self-contained inside the form: the setup note (where, which device), the numbered actions, a "Look for" line, Pass / Fail / Skip, and a comment box. Put a progress count at the top. A Submit button sends all results with `sendPrompt` as one message. Say at the top of the form that Skip means the step was not tested, and that the project manager will ask about each skipped step before the PR can merge.
+> Show the checklist as an inline form with the visualize `show_widget` tool, loading its `read_me` first. Each step must be self-contained inside the form: the setup note (where, which device), the numbered actions, a "Look for" line, Pass / Fail / Skip, and a comment box. Put a progress count at the top. A Submit button sends all results with `sendPrompt` as one message. Say at the top of the form that Skip means the step was not tested, and that the orchestrator will ask about each skipped step before the PR can merge.
 
 ## Reporting back
 
 Copy this part into the testing session's brief.
 
-> Send the results to the project manager session with `SendMessage`.
+> Send the results to the orchestrator session with `SendMessage`.
 >
-> In the results table and the report, mark every step as Pass, Fail or Skipped. A step the owner left unanswered is Skipped. A skipped step is not a pass: never write `ALL PASSED` when a step was skipped, whatever the owner's comment says. Don't decide that a skipped step doesn't matter. Report it with the owner's comment, and the project manager asks the owner whether to test it or waive it.
+> In the results table and the report, mark every step as Pass, Fail or Skipped. A step the owner left unanswered is Skipped. A skipped step is not a pass: never write `ALL PASSED` when a step was skipped, whatever the owner's comment says. Don't decide that a skipped step doesn't matter. Report it with the owner's comment, and the orchestrator asks the owner whether to test it or waive it.
 
 ## Notify the owner
 

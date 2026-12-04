@@ -28,7 +28,7 @@ It isn't known yet whether `mcp__codex_app__create_thread` can set a thread's mo
 - **If it has them,** set them to the role's choice when you start each thread. For the step-0 question, offer the values the definition allows, up to this thread's own model and effort. Never offer a model above this thread's.
 - **If it has neither,** the app can't choose models. Say so once in step 0, as `SKILL.md` says, and don't ask the question. Every thread runs on the app's default.
 - **Check what it got.** If `mcp__codex_app__read_thread` reports a thread's model, read it after the thread starts. If it doesn't, skip this check.
-- **A higher model.** If the owner asks for a model above this thread's, say that the project manager has to be started on that model. Don't start the thread and then switch its model.
+- **A higher model.** If the owner asks for a model above this thread's, say that the orchestrator has to be started on that model. Don't start the thread and then switch its model.
 
 ## Message a session
 
@@ -53,7 +53,7 @@ When you copy stage 3 testing instructions into a testing brief, keep `SKILL.md`
 Copy this part into the testing session's brief.
 
 > This app's question tool takes a title and choices, and has no comment box. So show the checklist in two parts:
-> 1. Write the checklist in chat as a numbered list. Each step has its setup note (where, which device), its numbered actions and a "Look for" line. Say above the list that Skip means the step was not tested, and that the project manager will ask about each skipped step before the PR can merge.
+> 1. Write the checklist in chat as a numbered list. Each step has its setup note (where, which device), its numbered actions and a "Look for" line. Say above the list that Skip means the step was not tested, and that the orchestrator will ask about each skipped step before the PR can merge.
 > 2. Call `functions.request_user_input_async` with one question per step, in the same order. The title is "Step <number>: <a few words>" and the options are Pass, Fail and Skip.
 >
 > After the owner answers, ask in chat, once, for a short comment on each step they failed or skipped, and anything else they noticed.
@@ -64,9 +64,9 @@ Copy this part into the testing session's brief.
 
 Copy this part into the testing session's brief, filling in this thread's id if you know it.
 
-> End your turn with the full results report as your last message. If you were given the project manager's thread id, also send it the report with `mcp__codex_app__send_message_to_thread`. Then tell the owner to go back to the project manager's thread and say testing is done.
+> End your turn with the full results report as your last message. If you were given the orchestrator's thread id, also send it the report with `mcp__codex_app__send_message_to_thread`. Then tell the owner to go back to the orchestrator's thread and say testing is done.
 >
-> In the results table and the report, mark every step as Pass, Fail or Skipped. A step the owner left unanswered is Skipped. A skipped step is not a pass: never write `ALL PASSED` when a step was skipped, whatever the owner's comment says. Don't decide that a skipped step doesn't matter. Report it with the owner's comment, and the project manager asks the owner whether to test it or waive it.
+> In the results table and the report, mark every step as Pass, Fail or Skipped. A step the owner left unanswered is Skipped. A skipped step is not a pass: never write `ALL PASSED` when a step was skipped, whatever the owner's comment says. Don't decide that a skipped step doesn't matter. Report it with the owner's comment, and the orchestrator asks the owner whether to test it or waive it.
 
 When the owner says testing is done, read the testing thread's latest report with `mcp__codex_app__read_thread`, whether or not a message from it reached you.
 
