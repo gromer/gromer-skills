@@ -1,5 +1,8 @@
 name: Release
 
+# Each run is listed under the version it was asked to release.
+run-name: ${{ inputs.version }}
+
 # Started by hand: Actions > Release > Run workflow, on `main`, with a version.
 # Nothing is tagged or released until every check has passed, so a run that
 # fails leaves no tag and no release.
