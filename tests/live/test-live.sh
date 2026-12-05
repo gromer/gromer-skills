@@ -44,7 +44,7 @@ new_case() {
   : > "$log"
   rm -f "$work/gh-was-called"
   echo "{\"login\": \"$owner\"}" > "$fx/user.json"
-  scopes "delete_repo, gist, project, read:org, repo, workflow"
+  scopes "delete_repo, repo"
   echo "[]" > "$fx/user/repos.json"
 }
 
@@ -163,12 +163,12 @@ check "teardown: keeps it when the answer names another repository" \
 
 new_case
 repo_fixture "$name"
-scopes "gist, project, read:org, repo, workflow"
+scopes "repo, workflow"
 answer="$name"
 run teardown.sh "$name"
 check "teardown: without delete_repo, prints the exact delete command and deletes nothing" \
   '[ "$status" -eq 3 ] && nothing_sent && grep -qxF "  gh repo delete $owner/$name --yes" <<<"$out" \
-    && grep -qF "it has: gist, project, read:org, repo, workflow" <<<"$out"'
+    && grep -qF "it has: repo, workflow" <<<"$out"'
 
 new_case
 repo_fixture "$name"

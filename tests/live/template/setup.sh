@@ -9,7 +9,7 @@
 # seed() to set up the state the skill starts from. The skill's name is taken
 # from the folder's name. If anything fails after the repository exists, it
 # is left in place for inspection. Run it only with the owner's approval for
-# that run.
+# that run, with the owner's own gh login; its token needs the repo scope.
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=tests/live/lib.sh

@@ -228,6 +228,18 @@ what live tests share. For a skill, copy the template folder to
 `tests/live/<skill>/` (the folder's name is the skill's name), then change
 `seed()` in `setup.sh` and the assertions in `verify.sh`.
 
+**Login and scopes.** A live run uses the owner's own `gh` login: check it
+with `gh auth status` before setup. A session may run `setup.sh` and
+`verify.sh` with that login, and the owner approves each run. The token needs
+the `repo` scope to create the private repository, set its topic and seed it,
+and the `delete_repo` scope to delete it. Without `delete_repo`, `teardown.sh`
+prints the exact delete command for the owner to run; the owner can add the
+scope themselves with `gh auth refresh -h github.com -s delete_repo`. No token
+is stored in this repository or given to a session for the run. This
+repository is public, so the run's comment on the skill's issue says that the
+owner's own login was used without naming it, and records no other account
+details beyond scope names.
+
 1. The owner approves the run.
 2. `repo="$(tests/live/<skill>/setup.sh)"` makes a private repository named
    `skilltest-<skill>-<yyyymmdd-hhmm>` (UTC) in the signed-in account, with
@@ -236,10 +248,10 @@ what live tests share. For a skill, copy the template folder to
 4. `tests/live/<skill>/verify.sh "$repo"` prints one `ok: ` or `FAILED: `
    line per assertion and exits 0 only when every one held.
 5. `tests/live/<skill>/teardown.sh "$repo"` deletes it after the owner types
-   its name. An agent asks the owner first, and passes the name only after
-   the owner says yes. If gh's token has no `delete_repo` scope, it deletes
-   nothing, prints `gh repo delete <owner/name> --yes` for the owner to run,
-   and exits 3.
+   its name, and only then. An agent asks the owner first, and passes the
+   name only after the owner says yes. If gh's token has no `delete_repo`
+   scope, it deletes nothing, prints `gh repo delete <owner/name> --yes` for
+   the owner to run, and exits 3.
 
 Teardown refuses, and touches nothing, unless the repository has a name
 `setup.sh` gives for that skill, is in the signed-in account, is private, is
