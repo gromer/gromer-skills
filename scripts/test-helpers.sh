@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# What scripts/test-validate.sh and scripts/test-package.sh share: the
-# temporary folder the cases are built in, a good small repository to start
-# each case from, and the line that reports a case. It is read in with
-# "source", not run.
+# What the test scripts share (scripts/test-validate.sh, test-package.sh and
+# test-skills.sh, and the L2 test files under tests/): the temporary folder
+# the cases are built in, a good small repository to start each case from,
+# and the line that reports a case. It is read in with "source", not run.
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/test-skills.XXXXXX")" || {
   echo "error: $(basename "$0") could not make a temporary folder in ${TMPDIR:-/tmp}" >&2
@@ -75,5 +75,5 @@ long_description() { printf '%*s' "$1" '' | tr ' ' 'x'; }
 report() { # report <ok|FAILED> <case> <output>
   [ "$1" = ok ] || failures=$((failures + 1))
   printf '%-6s %s\n' "$1" "$2"
-  printf '%s\n' "$3" | sed 's/^/         /'
+  [ -z "$3" ] || printf '%s\n' "$3" | sed 's/^/         /'
 }

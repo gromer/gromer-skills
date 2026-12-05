@@ -163,7 +163,17 @@ It never goes above the orchestrator's own model. See the
    `description`, `license`, `compatibility`, `metadata` and `allowed-tools`.
    Otherwise say "No": `./scripts/package.sh` skips the skill, and releases
    have no zip for it.
-4. Check it. `./scripts/validate.sh` and `./scripts/package.sh` need `yq` and
+4. Add its tests, as [Testing a skill](AGENTS.md#testing-a-skill) in
+   `AGENTS.md` describes: L2 cases in `tests/skills/<skill-name>/` for each
+   helper script, eval cases in `evals/<skill-name>/`, and a live test in
+   `tests/live/<skill-name>/` if the skill changes things on GitHub. The
+   skill's issue lists the cases for each level. Run the L2 tests with:
+
+   ```bash
+   ./scripts/test-skills.sh
+   ```
+
+5. Check it. `./scripts/validate.sh` and `./scripts/package.sh` need `yq` and
    `jq`; on macOS, install them with `brew install yq jq`. `package.sh` zips
    each skill as it is in the last commit, so it needs a git checkout.
 
@@ -175,14 +185,14 @@ It never goes above the orchestrator's own model. See the
    gh skill publish --dry-run
    ```
 
-5. Commit, push and merge to `main`, then make a release: on GitHub, open
+6. Commit, push and merge to `main`, then make a release: on GitHub, open
    [Actions > Release](https://github.com/gromer/gromer-skills/actions/workflows/release.yml),
    choose **Run workflow**, leave the branch on `main` and enter the version as
    `vX.Y.Z`. No local command is needed. Don't release with
    `gh skill publish --tag`: it publishes before anything is checked.
 
    The workflow refuses a branch other than `main`, a version that is not
-   `vX.Y.Z` and a tag that already exists. It then runs the checks from step 4,
+   `vX.Y.Z` and a tag that already exists. It then runs the checks from step 5,
    and only when they pass creates the tag and the release together. A run
    that fails leaves no tag and no release.
 
