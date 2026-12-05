@@ -39,7 +39,7 @@ If a session is waiting on a question or a plan approval of its own, it won't re
 
 ## Wait for a session
 
-With `notify_on_idle: true` you are told when the session ends a turn. When you are, read its state and report with `get_session`.
+With `notify_on_idle: true` you are told when the session ends a turn. When you are, read its state and report with `get_session`. `notify_on_idle` is set per session, so set it on every session you start. When sub-issues run side by side, each running session tells you on its own when it ends a turn.
 
 If no notice has come and you need to know, check once with `get_session` or `get_sessions_status`. Don't poll in a loop. If you can't be told and the session is still working, end your turn and tell the owner in one line that you'll carry on when they reply here.
 

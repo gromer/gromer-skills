@@ -36,9 +36,9 @@ Use `mcp__codex_app__send_message_to_thread` with the `threadId` and the message
 
 ## Wait for a session
 
-Use `mcp__codex_app__wait_threads` with the thread as the one target and a `timeoutMs` of a few minutes. If it times out and the thread is still working, call it again. When the thread's turn has ended, read its report with `mcp__codex_app__read_thread`.
+Use `mcp__codex_app__wait_threads` with every thread that is working as its targets and a `timeoutMs` of a few minutes. That is one thread most of the time, and several when sub-issues run side by side. If it times out and they are still working, call it again. When a thread's turn has ended, read its report with `mcp__codex_app__read_thread` and act on it. Then call `wait_threads` again with the threads still working.
 
-Don't wait this way on the owner's testing. Once the testing thread reports that its build is reachable and its checklist is showing, notify the owner and end your turn, as stage 3 says.
+Don't wait this way on the owner's testing. Once the testing thread reports that its build is reachable and its checklist is showing, notify the owner, as stage 3 says. This app has no way to bring you back when a thread ends its turn, so if other threads are still working (sub-issues running side by side), keep calling `wait_threads` on them and act on their reports. End your turn only when no other thread is working, or when the owner replies.
 
 ## Ask the owner
 

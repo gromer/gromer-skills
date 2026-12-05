@@ -41,7 +41,7 @@ Use `SendMessage` with `to` set to the session's id, never its name.
 
 ## Wait for a session
 
-Don't wait or poll. `wake_when_done` brings you back with a note when the session ends a turn, quoting the start of its report. The testing session's first turn ends when its form is showing, which is your cue to notify the owner.
+Don't wait or poll. `wake_when_done` brings you back with a note when the session ends a turn, quoting the start of its report. This covers several sessions at once, as when sub-issues run side by side: each one's note comes when it ends a turn, so act on each as it arrives. The testing session's first turn ends when its form is showing, which is your cue to notify the owner.
 
 ## Ask the owner
 
