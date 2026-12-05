@@ -9,6 +9,12 @@
 # after the owner types its name. Nothing deletes a repository on its own, so
 # a failed run leaves its repository in place for inspection.
 #
+# What it prints for people names a repository by its short name only,
+# skilltest-<skill>-<stamp>, never with the account in front, so a run's
+# output can be posted on a public issue. The full owner/name appears in two
+# places only: what setup.sh prints on standard output, for the next step, and
+# the delete command teardown.sh prints for the owner to run.
+#
 # Fixture mode: with GH_FIXTURES=<dir>, nothing calls gh. A read of an API
 # path is answered from <dir>/<path>.json (the path without its query
 # string), and a path with no file reads as "Not Found (HTTP 404)". The
@@ -188,12 +194,12 @@ live_check_name() {
     *) owner="" name="$arg" ;;
   esac
   if ! live_is_harness_name "$skill" "$name"; then
-    echo "refused: $arg is not a name this harness gives for $skill. It only touches repositories named skilltest-$skill-<yyyymmdd-hhmm>."
+    echo "refused: $name is not a name this harness gives for $skill. It only touches repositories named skilltest-$skill-<yyyymmdd-hhmm>."
     return 1
   fi
   login="$(live_login)" || exit 2
   if [ -n "$owner" ] && [ "$(live_lower "$owner")" != "$(live_lower "$login")" ]; then
-    echo "refused: $arg is not in the signed-in account ($login). This harness only touches that account's repositories."
+    echo "refused: $arg is not in the signed-in account. This harness only touches that account's repositories."
     return 1
   fi
   live_full="$login/$name"
@@ -210,19 +216,19 @@ live_check_repo() {
   case "$status" in
     0) ;;
     1)
-      echo "refused: GitHub has no repository $live_full (or gh can't see it)."
+      echo "refused: GitHub has no repository ${live_full#*/} in the signed-in account (or gh can't see it)."
       return 1
       ;;
-    *) live_stop "could not read $live_full from GitHub" ;;
+    *) live_stop "could not read ${live_full#*/} from GitHub" ;;
   esac
   why="$(jq -r --arg full "$live_full" --arg topic "$live_topic" '
-    [ (if ((.full_name // "") | ascii_downcase) != ($full | ascii_downcase) then "GitHub names it \(.full_name // "nothing"), not \($full)" else empty end),
+    [ (if ((.full_name // "") | ascii_downcase) != ($full | ascii_downcase) then "GitHub gives it another owner or name" else empty end),
       (if .private != true then "it is not private" else empty end),
       (if .fork != false then "it is a fork" else empty end),
       (if ((.topics // []) | index($topic)) == null then "it has no \($topic) topic" else empty end)
-    ] | join("; ")' <<< "$json" 2> /dev/null)" || live_stop "could not read GitHub's answer for $live_full"
+    ] | join("; ")' <<< "$json" 2> /dev/null)" || live_stop "could not read GitHub's answer for ${live_full#*/}"
   if [ -n "$why" ]; then
-    echo "refused: $live_full doesn't look like a repository this harness made: $why."
+    echo "refused: ${live_full#*/} doesn't look like a repository this harness made: $why."
     return 1
   fi
 }
@@ -246,10 +252,10 @@ live_setup() {
 
   if ! live_write POST user/repos -f "name=$name" -F private=true -F auto_init=true \
     -f "description=$live_description" -F has_wiki=false -F has_projects=false; then
-    echo "error: GitHub would not create $full. If a run in the same minute made it, wait a minute and try again." >&2
+    echo "error: GitHub would not create $name. If a run in the same minute made it, wait a minute and try again." >&2
     exit 1
   fi
-  echo "created $full (private)" >&2
+  echo "created $name (private)" >&2
 
   live_write PUT "repos/$full/topics" -f "names[]=$live_topic" \
     || live_left_in_place "$skill" "$full" "could not give it the $live_topic topic"
@@ -267,7 +273,7 @@ live_setup() {
 }
 
 live_left_in_place() { # live_left_in_place <skill> <full name> <reason>
-  echo "error: $3. $2 is left in place for inspection. To delete it later: tests/live/$1/teardown.sh $2" >&2
+  echo "error: $3. ${2#*/} is left in place for inspection. To delete it later: tests/live/$1/teardown.sh ${2#*/}" >&2
   exit 1
 }
 
@@ -280,7 +286,7 @@ live_failed=0
 live_verify_start() {
   live_need_tools
   live_check_name "$1" "$2" || exit 1
-  echo "verifying $live_full"
+  echo "verifying ${live_full#*/}"
 }
 
 # live_assert <what should hold> <command...>: print one line, "ok: " or
@@ -328,13 +334,13 @@ live_teardown() {
   live_need_tools
   live_check_repo "$skill" "$2" || exit 1
   name="${live_full#*/}"
-  echo "This deletes $live_full and everything in it."
+  echo "This deletes $name and everything in it."
   printf 'Type the repository name (%s) to delete it, or anything else to keep it: ' "$name"
   answer=""
   read -r answer || true
   echo
   if [ "$answer" != "$name" ] && [ "$answer" != "$live_full" ]; then
-    echo "kept $live_full: nothing was deleted."
+    echo "kept $name: nothing was deleted."
     exit 1
   fi
   if ! live_has_scope delete_repo; then
@@ -351,15 +357,15 @@ live_teardown() {
     exit 3
   fi
   live_write DELETE "repos/$live_full" || {
-    echo "GitHub did not delete $live_full. It is left in place."
+    echo "GitHub did not delete $name. It is left in place."
     exit 1
   }
   live_get "repos/$live_full" > /dev/null
   if [ $? -ne 1 ]; then
-    echo "GitHub still shows $live_full after the delete. Check it with teardown.sh --list."
+    echo "GitHub still shows $name after the delete. Check it with teardown.sh --list."
     exit 1
   fi
-  echo "deleted $live_full (GitHub now answers 404 for it)"
+  echo "deleted $name (GitHub now answers 404 for it)"
   exit 0
 }
 
@@ -370,21 +376,21 @@ live_list() {
   live_need_tools
   login="$(live_login)" || exit 2
   json="$(live_get_all "user/repos?affiliation=owner&per_page=100")"
-  [ $? -eq 0 ] || live_stop "could not list $login's repositories"
+  [ $? -eq 0 ] || live_stop "could not list the signed-in account's repositories"
   lines="$(jq -r --arg topic "$live_topic" '
     .[] | select((((.topics // []) | index($topic)) != null) or ((.name // "") | startswith("skilltest-")))
     | [.full_name, (if .private then "private" else "PUBLIC" end), (.created_at // "?"),
        (if ((.topics // []) | index($topic)) != null then "topic" else "no-topic" end)] | @tsv' <<< "$json" 2> /dev/null)" \
-    || live_stop "could not read GitHub's list of $login's repositories"
+    || live_stop "could not read GitHub's list of the signed-in account's repositories"
   if [ -z "$lines" ]; then
-    echo "no repositories with the $live_topic topic or a skilltest- name in $login's account"
+    echo "no repositories with the $live_topic topic or a skilltest- name in the signed-in account"
     return 0
   fi
   printf '%s\n' "$lines" | while IFS="$(printf '\t')" read -r full vis created topic; do
     name="${full#*/}"
     rest="${name#skilltest-}"
     skill="${rest%-*-*}"
-    note="teardown: tests/live/$skill/teardown.sh $full"
+    note="teardown: tests/live/$skill/teardown.sh $name"
     if ! live_is_harness_name "$skill" "$name" || ! live_valid_skill "$skill"; then
       note="not a name this harness gives: teardown.sh refuses it; check it by hand"
     elif [ "$topic" != topic ]; then
@@ -392,6 +398,6 @@ live_list() {
     elif [ "$vis" != private ]; then
       note="not private: teardown.sh refuses it; check it by hand"
     fi
-    printf '%s  %s  created %s  %s\n' "$full" "$vis" "$created" "$note"
+    printf '%s  %s  created %s  %s\n' "$name" "$vis" "$created" "$note"
   done
 }

@@ -91,13 +91,26 @@ deleted() { grep -qx "DELETE repos/$owner/$1" "$log"; }
 nothing_sent() { [ ! -s "$log" ]; }
 gh_untouched() { [ ! -e "$work/gh-was-called" ]; }
 
+# Whether the output names the account only where it must: setup.sh's line
+# on standard output (the full name, for the next step) and the delete command
+# for the owner to run. Everything else names the repository by its short
+# name, so a run's output can be posted on a public issue. Set
+# echoes_argument for a case whose output repeats an argument that names an
+# account.
+echoes_argument=""
+account_hidden() {
+  [ -n "$echoes_argument" ] && return 0
+  ! grep -vxF -e "$owner/$name" -e "  gh repo delete $owner/$name --yes" <<<"$out" | grep -qiF "$owner"
+}
+
 # check <case> <condition>: report the case as ok if the condition (a
-# command, run here) holds and nothing reached gh.
+# command, run here) holds, nothing reached gh, and the output names the
+# account only where it must.
 check() {
-  if eval "$2" && gh_untouched; then
+  if eval "$2" && gh_untouched && account_hidden; then
     report ok "$1" "$out"
   else
-    report FAILED "$1" "this did not hold, or gh was called: $2
+    report FAILED "$1" "this did not hold, gh was called, or the output names the account: $2
 exit $status and:
 $out
 writes:
@@ -120,7 +133,7 @@ answer="$name"
 run teardown.sh "$name"
 check "teardown: deletes its repository when the owner types the name" \
   '[ "$status" -eq 0 ] && deleted "$name" && [ "$(writes)" = "DELETE repos/$owner/$name" ] \
-    && grep -qF "deleted $owner/$name (GitHub now answers 404 for it)" <<<"$out"'
+    && grep -qxF "deleted $name (GitHub now answers 404 for it)" <<<"$out"'
 
 new_case
 repo_fixture "$name"
@@ -143,7 +156,7 @@ repo_fixture "$name"
 answer="yes"
 run teardown.sh "$name"
 check "teardown: keeps it when the owner types something else" \
-  '[ "$status" -eq 1 ] && nothing_sent && grep -qF "kept $owner/$name: nothing was deleted." <<<"$out"'
+  '[ "$status" -eq 1 ] && nothing_sent && grep -qxF "kept $name: nothing was deleted." <<<"$out"'
 
 new_case
 repo_fixture "$name"
@@ -232,14 +245,16 @@ new_case
 refuses "a path that climbs out" "../$name" "is not in the signed-in account"
 
 new_case
+echoes_argument=yes
 refuses "owner/name/more" "$owner/$name/x" "is not a name this harness gives"
+echoes_argument=""
 
 new_case
 repo_fixture "$name"
-refuses "another account's repository" "other-owner/$name" "is not in the signed-in account ($owner)"
+refuses "another account's repository" "other-owner/$name" "is not in the signed-in account."
 
 new_case
-refuses "a repository GitHub doesn't have" "$name" "GitHub has no repository $owner/$name"
+refuses "a repository GitHub doesn't have" "$name" "GitHub has no repository $name in the signed-in account"
 
 new_case
 repo_fixture "$name" '.topics = ["agent-skills"]'
@@ -259,7 +274,7 @@ refuses "a fork" "$name" "it is a fork"
 
 new_case
 repo_fixture "$name" '.full_name = "someone-else/\(.name)"'
-refuses "GitHub answers with another repository (renamed or moved)" "$name" "GitHub names it someone-else/$name"
+refuses "GitHub answers with another repository (renamed or moved)" "$name" "GitHub gives it another owner or name"
 
 new_case
 repo_fixture "$name" '.private = false | .fork = true | .topics = []'
@@ -277,16 +292,16 @@ answer=""
 run teardown.sh --list
 check "teardown --list: lists the leftovers, says which teardown.sh refuses, and sends nothing" \
   '[ "$status" -eq 0 ] && nothing_sent \
-    && grep -qF "$owner/$name  private  created 2026-01-02T03:04:10Z  teardown: tests/live/template/teardown.sh $owner/$name" <<<"$out" \
-    && grep -qF "$owner/skilltest-other-skill-20260103-0000  private  created 2026-01-02T03:04:10Z  teardown: tests/live/other-skill/teardown.sh" <<<"$out" \
-    && grep -qF "$owner/skilltest-template-20260104-0000  private  created 2026-01-02T03:04:10Z  no skill-test topic" <<<"$out" \
-    && grep -qF "$owner/hand-made  private  created 2026-01-02T03:04:10Z  not a name this harness gives" <<<"$out" \
+    && grep -qxF "$name  private  created 2026-01-02T03:04:10Z  teardown: tests/live/template/teardown.sh $name" <<<"$out" \
+    && grep -qF "skilltest-other-skill-20260103-0000  private  created 2026-01-02T03:04:10Z  teardown: tests/live/other-skill/teardown.sh" <<<"$out" \
+    && grep -qF "skilltest-template-20260104-0000  private  created 2026-01-02T03:04:10Z  no skill-test topic" <<<"$out" \
+    && grep -qF "hand-made  private  created 2026-01-02T03:04:10Z  not a name this harness gives" <<<"$out" \
     && ! grep -qF "example-repo" <<<"$out" && [ "$(wc -l <<<"$out" | tr -d " ")" -eq 4 ]'
 
 new_case
 run teardown.sh --list
 check "teardown --list: says so when there are none" \
-  '[ "$status" -eq 0 ] && [ "$out" = "no repositories with the skill-test topic or a skilltest- name in $owner'"'"'s account" ]'
+  '[ "$status" -eq 0 ] && [ "$out" = "no repositories with the skill-test topic or a skilltest- name in the signed-in account" ]'
 
 # --- teardown.sh: usage ------------------------------------------------------------
 
@@ -335,7 +350,7 @@ repo_fixture "$name" '.topics = []'
 run setup.sh
 check "setup: when GitHub doesn't show the topic, leaves the repository in place and says how to remove it" \
   '[ "$status" -eq 1 ] && ! grep -q "^DELETE" <<<"$(writes)" \
-    && grep -qF "$owner/$name is left in place for inspection. To delete it later: tests/live/template/teardown.sh $owner/$name" <<<"$out"'
+    && grep -qF "$name is left in place for inspection. To delete it later: tests/live/template/teardown.sh $name" <<<"$out"'
 
 new_case
 run setup.sh

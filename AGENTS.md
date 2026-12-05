@@ -158,8 +158,12 @@ run locally, and no API key is stored in this repository.
 
 **Where results go.** Post each L5 and L6 run as a comment on that skill's
 issue: the commit, what ran, each `verify.sh` line or what was tried by hand,
-and for L5 the repository's name and how teardown ended. L6 failures also go
-in the README's "Works in" column.
+and for L5 the repository's short name, `skilltest-<skill>-<stamp>`, and how
+teardown ended. This repository and its issues are public, so the comment
+names no account: follow the rule in [L5: live tests](#l5-live-tests) under
+"Login and scopes". The harness prints the short name in everything meant for
+people, so its lines can be pasted as they are. L6 failures also go in the
+README's "Works in" column.
 
 ### L2: helper scripts
 
@@ -238,7 +242,10 @@ scope themselves with `gh auth refresh -h github.com -s delete_repo`. No token
 is stored in this repository or given to a session for the run. This
 repository is public, so the run's comment on the skill's issue says that the
 owner's own login was used without naming it, and records no other account
-details beyond scope names.
+details beyond scope names. It names the repository by its short name only,
+never by the `<owner>/<name>` that `setup.sh` prints for the next step or the
+delete command `teardown.sh` prints for the owner. Those two are the only
+places the harness prints the account.
 
 1. The owner approves the run.
 2. `repo="$(tests/live/<skill>/setup.sh)"` makes a private repository named
