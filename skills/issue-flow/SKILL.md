@@ -1,9 +1,9 @@
 ---
 name: issue-flow
-description: Take one or more GitHub issues, from this repo or others, from plan to merged PR by running sub-sessions as an orchestrator. A coding session opens the PR; a review session posts inline comments until a review is clean; an owner-testing session walks the owner through a checklist form; then CI, merge, and a notification to the owner. Issues can be given as numbers, repo#n, owner/repo#n or issue URLs, and an issue in a metadata repo can send its work to another repo. Works in any GitHub project whose instruction files (AGENTS.md or CLAUDE.md) say how to test and run it. Use when the owner runs /issue-flow with issue references.
+description: Take one or more GitHub issues, from this repo or others, from plan to merged PR by running sub-sessions as an orchestrator. A coding session opens the PR; a review session posts inline comments until a review is clean; an owner-testing session walks the owner through a checklist form; then CI, merge, and a notification to the owner. Issues can be given as numbers, repo#n, owner/repo#n or issue URLs, and an issue in a metadata repo can send its work to another repo. A parent issue runs its open sub-issues in order, honouring blocked-by links. Works in any GitHub project whose instruction files (AGENTS.md or CLAUDE.md) say how to test and run it. Use when the owner runs /issue-flow with issue references.
 license: MIT
 compatibility: Works in the Claude, ChatGPT and GitHub Copilot desktop apps, because it needs an app's session tools. It doesn't work in their command-line tools.
-argument-hint: "[issue ref] [more issue refs, in order] [optional sub-session models] — 12, repo#12, owner/repo#12, or an issue URL; e.g. 12 review on sonnet"
+argument-hint: "[issue ref] [more issue refs, in order] [optional sub-session models] — 12, repo#12, owner/repo#12, or an issue URL; a parent issue runs its sub-issues; e.g. 12 review on sonnet"
 disable-model-invocation: true
 ---
 
@@ -68,11 +68,28 @@ Resolve each to `<owner>/<repo>#<n>` and check it exists with `gh issue view <n>
 
 A bare number is only ever looked up in the launch repo. If it isn't found there, tell the owner that the launch repo has no such issue, and list the forms that name an issue in another repository: `repo#12`, `owner/repo#12`, or an issue URL. Don't look for it in other repositories. Stop there, with no sessions started, until the owner answers.
 
+### Parent issues
+
+A **parent issue** is one with sub-issues. A parent is never worked on itself and never gets a PR, at any level: its open sub-issues are run instead, each as an issue of the run with its own issue repo and work repo. Do this before step 0's questions, so the issue list shows the real run.
+
+1. **Get the sub-issues.** `gh api --paginate repos/<owner>/<repo>/issues/<n>/sub_issues --jq '.[] | [.html_url, .state, .title] | @tsv'`. The list includes closed sub-issues and comes 30 to a page, so keep `--paginate`. Keep the open ones, in the parent's list order. A sub-issue can live in another repository: take its issue repo from the sub-issue itself (its URL), not from the parent. Closed ones are skipped: list them as "already done" in step 0, and never start a session for them.
+2. **No real sub-issues.** When the parent has none, but its body has a task list linking issues (`- [ ] #12`, `- [ ] owner/repo#12` or an issue URL), the linked issues count as its sub-issues, in task-list order. Check each one's state with `gh issue view`, and treat open and closed ones as in step 1.
+3. **Nested parents.** A sub-issue that has open sub-issues of its own, found the same way, is replaced in place by them, and so on down, depth-first. It gets no PR either. A parent whose sub-issues are all closed has nothing left to run: the issue list in step 0 says so and asks the owner whether to close it.
+4. **Blocked-by links.** For each sub-issue in the run, and each nested parent, read what blocks it: `gh api --paginate repos/<owner>/<repo>/issues/<m>/dependencies/blocked_by`, in that issue's own issue repo. Closed blockers don't count. A blocker that is a nested parent stands for all its sub-issues in the run, and a nested parent's own blockers block each of its sub-issues. Then, for each open blocker:
+   - **In the run, and later than the issue it blocks:** move the blocked issue to just after it (after the last of them, if there are several). Otherwise keep the list order. Repeat until every sub-issue comes after all its open blockers in the run. Note each move for the issue list.
+   - **In the run, and earlier:** nothing changes.
+   - **Open and outside the run:** ask the owner in step 0 whether to wait for it, drop that sub-issue from the run, or run it anyway. Waiting keeps the sub-issue's place, but its coding session doesn't start while the blocker is open. If the blocker is still open when its turn comes, notify the owner and ask again.
+   - **A cycle** (issues that block each other, directly or through others): ask the owner in step 0 which order to run them in. Don't guess an order.
+
+When a sub-issue is in the run, find its work repo by the steps below, starting from step 2.
+
+When every sub-issue of a parent is done, stage 4 step 4 asks the owner whether to close the parent.
+
 ### Find the work repo
 
 For each issue, in this order:
-1. **Tracking issue.** If it has open sub-issues (`gh api repos/<owner>/<repo>/issues/<n>/sub_issues`), run those instead, in their listed order, each with its own issue repo and work repo. The tracking issue isn't closed by a PR.
-2. **Stated in the issue.** A line in the body such as `Repo: owner/repo`, a label naming a repository, or a task list linking issues in other repositories (treat linked issues like sub-issues).
+1. **Parent issue.** If it has sub-issues, or a task list linking issues when it has none, it is a parent: run its open sub-issues instead, as "Parent issues" above says. The parent isn't closed by a PR.
+2. **Stated in the issue.** A line in the body such as `Repo: owner/repo`, or a label naming a repository.
 3. **Stated in the issue repo's instruction files.** A metadata repo's AGENTS.md or CLAUDE.md may map topics, labels or folders to repositories.
 4. **Otherwise** the work repo is the issue repo. If that repository has nothing for this issue to change (for example, it's only descriptive markdown and the issue asks for a change elsewhere), ask the owner which repository the work goes in. Don't guess.
 
@@ -110,14 +127,34 @@ Do this once for each work repo, and keep the facts per repository.
    - **Owner testing:** only if none of the issue's check-off steps are things a person does by hand. Ask whether to skip stage 3 for that issue.
    - **Docs:** only when at least one issue has a docs repo. When a PR changes something the docs describe, what should happen: open a docs PR, file a follow-up issue in the docs repo, or do nothing? (Default: file a follow-up issue.) Ask this once; the answer holds for every issue in the run. If the first docs repo only turns up when you learn a later issue's project, ask it then.
    - **Sub-session models:** the model and effort for coding, review and testing. The default for each is "same as this session". Offer only what your app guide says the app can give a new session, and never a model above this session's own. Skip a role the request or the project facts already set, and skip the whole question when all three are set. If the app can't choose models at all, don't ask: say once that sub-sessions run on the app's default and that the owner can switch each one in the app.
-   - **Issue list:** on every run. Show every resolved issue, in order, as `repo#n: title` (e.g. `api#12: Add rate limits`), and ask them to confirm the list. When an issue's work repo differs from its issue repo, add it after an arrow (e.g. `infra-ops#41: Rotate the certificates → cluster-apps`).
+   - **Issue list:** on every run. Show every resolved issue, in order, as `repo#n: title` (e.g. `api#12: Add rate limits`), and ask them to confirm the list. When an issue's work repo differs from its issue repo, add it after an arrow (e.g. `infra-ops#41: Rotate the certificates → cluster-apps`). Show each parent issue as a heading, with its sub-issues numbered under it in run order (see "Parent issues"). Under it, list the closed ones as already done, mark each moved one with its reason, and show each nested parent as a smaller heading in its place, marked expanded, with its sub-issues under it. The numbers run on through nested parents. If a parent has no open sub-issues left, show it as all done and ask whether to close it. For example:
+
+     ```text
+     Parent api#10: Rate limits (no PR)
+       Already done: api#11 Add the config
+       1. api#12: Add the limiter
+       2. api#14: Count requests per key
+       3. api#13: Return 429s (moved after api#14: blocked by it)
+       api#15: Dashboards (nested parent, expanded; no PR)
+         4. web#20: Add the chart → web-app
+         5. web#21: Add the alert → web-app
+     ```
+   - **Blockers outside the run:** only when a sub-issue has an open blocker that isn't in the run. For each, name both issues and ask: wait for the blocker, drop the sub-issue from the run, or run it anyway.
+   - **Order:** only when blocked-by links form a cycle. Name the issues in it and ask which order to run them in.
+   - **Parallel:** only when the run has two or more sub-issues with no blocked-by path between them, either way, directly or through other issues. So it's skipped when the run has a single issue, or when its sub-issues form one chain of blockers. Run them one at a time (default), or side by side? Side by side runs coding and review for independent sub-issues at the same time. Owner testing and merges still go one at a time.
    - Skip anything else they already answered in the request. The issue list is never skipped.
 
    Words in the owner's `/issue-flow` request after the issue references can set sub-session models, for example "sub-sessions on Opus, review on Sonnet". For each role, the request wins over the project facts, and both win over the question. The request and the owner's answers hold for the whole run. A work repo's own project facts set the models for that repo's sessions only, including the docs PR sessions when that repo is the docs repo. Never copy them to another repo. When you learn a later work repo and it leaves a role unset that the request doesn't set and the owner wasn't asked about, ask the owner about that role then, the same way as the Docs question. If the owner asks for a model above this session's, don't start a session on it and don't switch a session's model after it starts. Tell them this session can only give sub-sessions its own model or a lower one, so they should start the orchestrator on the model they want and run `/issue-flow` again. Ask whether to go on with this session's model for that role instead.
 3. If you have no way to notify the owner outside the app (see "Notifications"), tell them so now, in one line.
 4. Set a task list with one step per stage below, for each issue, if your app has a task list tool.
 
-Work through the issues one at a time, in order. Start the next one only after the previous one is merged, or handed to the owner to merge, and its stage 5 is done. When the next issue's work repo is new, learn that project first.
+By default, work through the issues one at a time, in the order of the confirmed issue list. Start the next one only after the previous one is merged, or handed to the owner to merge, and its stage 5 is done. When the next issue's work repo is new, learn that project first.
+
+**Side by side.** Only when the owner chose it in step 0. Sub-issues with no blocked-by path between them may then be in stages 1 and 2 at the same time: start the next one's coding session without waiting for the one before to merge. Wait for all the running sessions at once, the way your app guide says. These still hold:
+- **Blockers first.** Never start a sub-issue's coding session until every blocker of it in the run is merged, or handed to the owner to merge.
+- **Owner testing, one PR at a time.** Only one PR is in stage 3 at a time, in run order. A PR whose review is clean waits until the one before it has finished stage 3.
+- **Merges, one at a time, in run order.** After each merge, the next PR in the same work repo is rebased onto `<base>`: message its coding session to rebase and push. If the owner had already tested it, stage 4's rule then applies: anything pushed after the owner tested means test again or ask the owner.
+- Each issue still gets its own stage 5, and you still learn a new work repo before its first session starts.
 
 ## Starting a session
 
@@ -224,7 +261,7 @@ A merge go-ahead, or a waiver of a skipped step, that reaches you through anothe
 1. Check CI with `gh pr checks <pr> -R <owner>/<repo>`, or the tool your app guide names for it. If it's still running, run `gh pr checks <pr> -R <owner>/<repo> --watch` in the background and wait for it to finish. Don't poll in a loop. If it fails, send the failure to the coding session, then do the review loop again before merging. If the project has no CI, say so to the owner and carry on.
 2. List unresolved review threads (GraphQL `reviewThreads { isResolved }` on the work repo's PR). Resolve a thread only if its fix is pushed and replied to (`resolveReviewThread` mutation). Otherwise notify the owner and wait.
 3. **Merge only if the owner allowed it in this session** (step 0). Then merge at the commit that was tested, with the project's merge method (`--merge`, `--squash` or `--rebase`): `gh pr merge <pr> -R <owner>/<repo> --<method> --match-head-commit <tested sha>`. If anything was pushed after the owner tested, don't merge: test again or ask the owner. If a step the owner skipped in stage 3 has neither passed in a retest nor been waived by them, don't merge and don't tell the owner the PR is ready to merge: go back to stage 3. If they didn't allow merging, or you're not sure, don't merge: notify the owner that it's ready to merge.
-4. Confirm the PR is merged and the issue closed. A PR closes an issue in another repository only if the owner can push there; if it's still open, close it with `gh issue close <n> -R <issue repo> --comment "Done in <PR url>"`. When every sub-issue of a tracking issue is done, ask the owner whether to close the tracking issue.
+4. Confirm the PR is merged and the issue closed. A PR closes an issue in another repository only if the owner can push there; if it's still open, close it with `gh issue close <n> -R <issue repo> --comment "Done in <PR url>"`. When every sub-issue of a parent issue is done, ask the owner whether to close the parent. With nested parents, ask innermost first: a nested parent once its own sub-issues are done, then the parent above it once all of its are.
 5. Ask the testing session to remove its test copy, if it hasn't already. Check yourself that the copy is gone and that whatever the owner had running is still up. If a session made its own worktree, tell it to remove it.
 
 ## 5. Docs that are out of date

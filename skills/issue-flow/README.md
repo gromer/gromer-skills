@@ -40,6 +40,12 @@ same owner as the launch repo. An `owner/repo#12` reference or issue URL names
 both. If the app does not pass the references to the skill, put them in your
 message.
 
+A parent issue runs its open sub-issues in order, honouring GitHub's blocked-by
+links: a sub-issue blocked by a later one moves to just after it. Closed
+sub-issues are listed as already done, sub-issues with sub-issues of their own
+are expanded in place, and no parent gets a PR. When some sub-issues don't
+depend on each other, the flow asks whether to run them side by side.
+
 ## Launch from a docs repo
 
 You can keep the docs for a platform of several code repos in one repository,
