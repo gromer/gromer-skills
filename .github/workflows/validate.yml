@@ -48,3 +48,9 @@ jobs:
 
       - name: Check that packaging makes the right zips
         run: ./scripts/test-package.sh
+
+      # The L2 tests: each skill's helper-script cases and the live harness's
+      # offline cases (see "Testing a skill" in AGENTS.md). They read fixtures
+      # and reach no network, so this step gets no token.
+      - name: Run the L2 tests of skill scripts and the live harness
+        run: ./scripts/test-skills.sh
