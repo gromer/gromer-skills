@@ -78,8 +78,8 @@ A **parent issue** is one with sub-issues. A parent is never worked on itself an
 4. **Blocked-by links.** For each sub-issue in the run, and each nested parent, read what blocks it: `gh api --paginate repos/<owner>/<repo>/issues/<m>/dependencies/blocked_by`, in that issue's own issue repo. Closed blockers don't count. A blocker that is a nested parent stands for all its sub-issues in the run, and a nested parent's own blockers block each of its sub-issues. Then, for each open blocker:
    - **In the run, and later than the issue it blocks:** move the blocked issue to just after it (after the last of them, if there are several). Otherwise keep the list order. Repeat until every sub-issue comes after all its open blockers in the run. Note each move for the issue list.
    - **In the run, and earlier:** nothing changes.
-   - **Open and outside the run:** ask the owner in step 0 whether to wait for it, drop that sub-issue from the run, or run it anyway. Waiting keeps the sub-issue's place, but its coding session doesn't start while the blocker is open. If the blocker is still open when its turn comes, notify the owner and ask again.
-   - **A cycle** (issues that block each other, directly or through others): ask the owner in step 0 which order to run them in. Don't guess an order.
+   - **Open and outside the run:** ask the owner in step 0 whether to wait for it, drop that sub-issue from the run, or run it anyway. Waiting keeps the sub-issue's place, but its coding session doesn't start while the blocker is open. If the blocker is still open when its turn comes, notify the owner and ask again. A dropped sub-issue becomes an open blocker outside the run for every sub-issue it blocks: ask about each of those the same way, before any session starts.
+   - **A cycle** (issues that block each other, directly or through others): ask the owner in step 0 which order to run them in. Don't guess an order. Once the owner picks one, the links in the cycle that run against it no longer count as blockers, for the order or for side by side.
 
 When a sub-issue is in the run, find its work repo by the steps below, starting from step 2.
 
@@ -139,7 +139,7 @@ Do this once for each work repo, and keep the facts per repository.
          4. web#20: Add the chart → web-app
          5. web#21: Add the alert → web-app
      ```
-   - **Blockers outside the run:** only when a sub-issue has an open blocker that isn't in the run. For each, name both issues and ask: wait for the blocker, drop the sub-issue from the run, or run it anyway.
+   - **Blockers outside the run:** only when a sub-issue has an open blocker that isn't in the run. For each, name both issues and ask: wait for the blocker, drop the sub-issue from the run, or run it anyway. If the owner drops one that blocks other sub-issues, ask the same about each of those next.
    - **Order:** only when blocked-by links form a cycle. Name the issues in it and ask which order to run them in.
    - **Parallel:** only when the run has two or more sub-issues with no blocked-by path between them, either way, directly or through other issues. So it's skipped when the run has a single issue, or when its sub-issues form one chain of blockers. Run them one at a time (default), or side by side? Side by side runs coding and review for independent sub-issues at the same time. Owner testing and merges still go one at a time.
    - Skip anything else they already answered in the request. The issue list is never skipped.
@@ -153,7 +153,7 @@ By default, work through the issues one at a time, in the order of the confirmed
 **Side by side.** Only when the owner chose it in step 0. Sub-issues with no blocked-by path between them may then be in stages 1 and 2 at the same time: start the next one's coding session without waiting for the one before to merge. Wait for all the running sessions at once, the way your app guide says. These still hold:
 - **Blockers first.** Never start a sub-issue's coding session until every blocker of it in the run is merged, or handed to the owner to merge.
 - **Owner testing, one PR at a time.** Only one PR is in stage 3 at a time, in run order. A PR whose review is clean waits until the one before it has finished stage 3.
-- **Merges, one at a time, in run order.** After each merge, the next PR in the same work repo is rebased onto `<base>`: message its coding session to rebase and push. If the owner had already tested it, stage 4's rule then applies: anything pushed after the owner tested means test again or ask the owner.
+- **Merges, one at a time, in run order.** After each merge, the next PR in the same work repo is rebased onto `<base>`: message its coding session to rebase and push. Then message its review session to review what changed since the last commit it reviewed, as in stage 2's loop, before the PR goes on to testing or merge. If the owner had already tested it, stage 4's rule then applies: anything pushed after the owner tested means test again or ask the owner.
 - Each issue still gets its own stage 5, and you still learn a new work repo before its first session starts.
 
 ## Starting a session
@@ -216,7 +216,7 @@ Loop:
 
 Skip this stage only if the owner said to in step 0.
 
-Start a testing session (name e.g. `test-<pr>`). Wait for it to report how the owner reaches the PR's build and that the form is showing. Then **notify the owner** that testing is ready, tell them which session to open, and end your turn. Don't wait on the owner's testing: it can take hours. You carry on when the results reach you, or when the owner tells you here that they're done, in which case read the testing session's latest report yourself.
+Start a testing session (name e.g. `test-<pr>`). Wait for it to report how the owner reaches the PR's build and that the form is showing. Then **notify the owner** that testing is ready, tell them which session to open, and end your turn, unless your app guide says to keep waiting on other sessions that are still working. Don't wait on the owner's testing: it can take hours. You carry on when the results reach you, or when the owner tells you here that they're done, in which case read the testing session's latest report yourself.
 
 Its brief:
 - It makes no code changes.
