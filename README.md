@@ -151,6 +151,9 @@ example `issue-flow sub-sessions: coding opus-5.5 high, review sonnet-5.5 medium
 It never goes above the orchestrator's own model. See the
 [issue-flow README](skills/issue-flow/README.md#prepare-your-project).
 
+Given a parent issue, it runs the parent's open sub-issues in order, honouring
+GitHub's blocked-by links.
+
 ## Adding a skill
 
 1. Create `skills/<skill-name>/SKILL.md`. Start from
