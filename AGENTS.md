@@ -80,8 +80,9 @@ that already exists, then runs `validate.sh` and `gh skill publish --dry-run`.
 runs `package.sh`, then creates the tag and the release together with
 `gh release create`, on the commit that was checked. So a run that fails
 leaves no tag and no release, and any zips are attached before the release is
-published. An empty `dist/` is not a failure there: `issue-flow`, the only
-skill today, can't be uploaded, so releases currently carry no zip.
+published. An empty `dist/` is not a failure there: a release whose skills
+can't be uploaded carries no zip. Today `context-audit` gets a zip and
+`issue-flow` doesn't.
 
 ## Conventions in the scripts
 
@@ -132,3 +133,12 @@ The three guides also share sections beyond the seven actions: "Test-build
 credential boundary", "Reporting back", "Check CI" and "Naming sessions to the
 owner". When the flow gains or changes an action, or one of these shared
 sections changes, update all three guides.
+
+`context-audit` has the same shape for a different reason: each coding agent
+keeps its config in different places. `SKILL.md` holds the audit steps and
+names no tool's commands or config paths. Each file in
+`skills/context-audit/references/` is one tool's guide, with the four sections
+the steps point to by name: "Measure the baseline", "Where things load from",
+"Turning things off" and "Pitfalls". The one place `SKILL.md` names tools is
+the table in its "Which tool" step. A new guide adds its row there. When a
+step starts pointing to a new section, add that section to every guide.
