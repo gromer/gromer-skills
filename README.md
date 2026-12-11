@@ -10,6 +10,7 @@ work. The "Works in" column below says where each skill works.
 
 | Skill | What it does | Works in | Upload to the Claude apps |
 |---|---|---|---|
+| [context-audit](skills/context-audit/SKILL.md) | Audits what a coding agent session loads before the first prompt (instruction files, MCP tools, skills, plugins, hooks), splits it into global and per-repo items, and recommends cuts with an estimated token saving. | Claude Code: the CLI, the desktop app's Code tab and the IDE extensions. In Codex and GitHub Copilot it audits only the repo's instruction files until their guides are added. See the [context-audit README](skills/context-audit/README.md). | Yes. An uploaded copy also loads in the desktop app's Code tab, where it works. In chat it can't read your config, so it can't audit. |
 | [issue-flow](skills/issue-flow/SKILL.md) | Takes GitHub issues from plan to merged PR by running coding, review and owner-testing sessions as an orchestrator. | The Claude, ChatGPT and GitHub Copilot desktop apps (it needs an app's session tools). Not their command-line tools. See [issue-flow notes](#issue-flow-notes). | No. Install it with the GitHub CLI or as a plugin instead; see [In the Claude apps](#in-the-claude-apps-claudeai-and-desktop). |
 
 ## Install
