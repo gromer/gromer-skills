@@ -16,7 +16,7 @@ differs, so each agent gets a guide in `references/`:
 |---|---|---|
 | Claude Code: the CLI, the desktop app's Code tab and the IDE extensions | [claude-code.md](references/claude-code.md) | Ready |
 | Codex: the CLI and the ChatGPT desktop app | None yet | [#53](https://github.com/gromer/gromer-skills/issues/53) |
-| GitHub Copilot: the CLI and VS Code | None yet | [#54](https://github.com/gromer/gromer-skills/issues/54) |
+| GitHub Copilot: the Copilot CLI and agent mode in VS Code | [copilot.md](references/copilot.md) | Ready |
 
 In an agent with no guide, the skill says so and audits only the repo's
 instruction files, with every figure marked as an estimate.
@@ -25,9 +25,10 @@ With GitHub CLI 2.99 or later:
 
 ```bash
 gh skill install gromer/gromer-skills context-audit --agent claude-code --scope user
+gh skill install gromer/gromer-skills context-audit --agent github-copilot --scope user
 ```
 
-`--scope user` installs it once for every repo, which is what you want for a
+Run the line for your agent. `--scope user` installs it once for every repo, which is what you want for a
 skill you run in each of them. It's also in the
 [Claude Code plugin](../../README.md#as-a-claude-code-plugin), as
 `/gromer-skills:context-audit`, and in each release as an upload zip for the
@@ -43,9 +44,11 @@ why is my context so big before I've typed anything?
 
 ## What it asks of you
 
-**A measurement from a fresh session.** The skill can't run `/context` itself,
-and the session it runs in already holds the skill and your conversation. It
-asks you to start a new session in the same repo, run `/context all`, and paste
+**A measurement from a fresh session.** The skill can't run your agent's
+context view itself, and the session it runs in already holds the skill and
+your conversation. It asks you to start a new session in the same repo, run
+the command its guide names (`/context all` in Claude Code; `/context` and
+`/env` in the Copilot CLI; the context-window control in VS Code), and paste
 the output or a screenshot. You can skip this. Every figure is then an estimate,
 and the report says which characters-per-token ratio it used.
 
@@ -79,9 +82,14 @@ own MCP servers and instruction files, are the same everywhere. Fix them in the
 first audit. Later audits notice the global list is already lean, say so in one
 line, and focus on that repo's own items.
 
-Some global items are needed in some repos and not others. The Claude Code
-guide shows how to turn a server, plugin or skill off for one repo only, so you
-don't have to remove it everywhere.
+Some global items are needed in some repos and not others. Each guide shows
+how to turn a server, plugin or skill off for one repo only, where the agent
+allows it, so you don't have to remove it everywhere.
+
+At work, much of what loads may be set by your organization: policies, org
+instructions and agents, and plugins or servers it turns on. The skill reports
+those but never recommends cutting them. Where one costs a lot, the report says
+what to raise with whoever manages it.
 
 ## Privacy
 

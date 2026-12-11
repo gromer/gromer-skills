@@ -2,7 +2,7 @@
 name: context-audit
 description: Audit what a coding agent session loads before the first prompt (instruction files like CLAUDE.md and AGENTS.md, MCP tools and server instructions, skills, plugins, custom agents, startup hooks) and recommend what to cut, split into global fixes and fixes for this repo, with an estimated token saving. Use when the user asks to audit, trim or explain their starting context, baseline context, /context output, token overhead, or "why is my context so big" in a repo.
 license: MIT
-compatibility: Needs a shell and read access to the agent's own config in the user's home folder. Has a full guide for Claude Code (the CLI, the desktop app's Code tab and the IDE extensions). In other agents it audits only the repo's instruction files until their guides are added.
+compatibility: Needs a shell and read access to the agent's own config in the user's home folder. Has full guides for Claude Code (the CLI, the desktop app's Code tab and the IDE extensions) and GitHub Copilot (the Copilot CLI and agent mode in VS Code). In other agents it audits only the repo's instruction files until their guides are added.
 ---
 
 # Context audit
@@ -17,7 +17,8 @@ The steps hold for any coding agent. Where things live and which commands show t
 |---|---|---|
 | Claude Code: the CLI, the desktop app's Code tab or an IDE extension | Your system prompt says Claude Code, or `CLAUDECODE=1` is set in your shell | [references/claude-code.md](references/claude-code.md) |
 | Codex: the CLI or the ChatGPT desktop app | Your system prompt says Codex | None yet |
-| GitHub Copilot: the CLI, VS Code or another editor | Your system prompt says GitHub Copilot | None yet |
+| GitHub Copilot: the Copilot CLI, or agent mode in VS Code | Your system prompt says GitHub Copilot | [references/copilot.md](references/copilot.md) |
+| GitHub Copilot in another editor | Your system prompt says GitHub Copilot, and you're not in the Copilot CLI or VS Code | None yet |
 
 Read the guide before step 1.
 
