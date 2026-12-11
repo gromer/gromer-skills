@@ -26,14 +26,15 @@ Settings precedence, highest first: managed, the command line, `.claude/settings
 - `CLAUDE.md` files in the repo and its parent folders load at startup. One in a subfolder loads only when Claude reads or edits a file there, so it isn't part of the baseline.
 - Files in `.claude/rules/` (searched recursively) load at startup unless their frontmatter has `paths:`. Those load only when Claude touches a matching file. `~/.claude/rules/` loads before the project's rules.
 - `@path` imports resolve relative to the importing file, up to four hops deep.
-- `AGENTS.md`: Claude Code reads it by itself only when the repo has no `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md`. Otherwise it loads only through an `@AGENTS.md` import. A SessionStart hook that prints `AGENTS.md` loads it a second time once Claude also reads it natively.
+- `AGENTS.md`: Claude Code reads it by itself only when the repo has no `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md`. Otherwise it loads only through an `@AGENTS.md` import, or when the "Project instructions" setting is `claude-md-and-agents-md`. Both together load it twice. So does a SessionStart hook that prints `AGENTS.md` once Claude also reads it natively.
 - Auto memory: `MEMORY.md` in the project's folder under `~/.claude/projects/`. The folder is named after the repo's path, with `/` replaced by `-`, and worktrees share the main checkout's folder. The first 200 lines or 25 KB load at startup; topic files beside it load on demand. It belongs to this repo.
 
 ### MCP servers
 
 - `claude mcp list` prints one line per server: `name: command-or-URL - status`. Statuses include `✔ Connected`, `! Needs authentication`, `✘ Failed to connect`, `Not configured`, `⏸ Pending approval`, `⊘ Disabled for this project` and blocked by managed policy. It checks each server's health, which starts local servers the way a session start does.
 - Plugin servers are named `plugin:<plugin>:<server>`, and claude.ai connectors `claude.ai <name>`. For any other server, `claude mcp get <name>` shows its scope.
-- `~/.claude.json` holds server URLs, headers and env values, which can include credentials. Don't print it whole. If you need one value from it, read that key alone with `jq`, and redact it.
+- These can hold credentials, so don't print them whole: `~/.claude.json` and `.mcp.json` (server URLs, `headers` and `env`), and the `env` block of every settings file. If you need one value, read that key alone with `jq`, and redact it.
+- `claude mcp list` and `claude mcp get` print each server's command or URL, which can carry a token in a query string or an argument such as `--api-key`. Redact their output before you quote it.
 - Tool search is on by default: MCP tool schemas are deferred, and only tool names and server instructions load at startup. If `/context` shows many MCP tools loaded upfront, look for `ENABLE_TOOL_SEARCH` set to `auto`, `auto:<N>` or `false`, in a settings file's `env` or in the shell.
 - Server instructions load in full whether or not the tools are deferred.
 
