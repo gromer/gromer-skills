@@ -2,43 +2,71 @@
 
 How to do the seven things `SKILL.md` names, in the ChatGPT desktop app, where a session is called a thread.
 
-The tool and parameter names below come from the app's own list of its tools, and haven't been tried in a full run. Before the first call to each tool, read its definition as your app shows it. Where the definition differs from this file, follow the definition. If a tool named here is missing, use the fallback given for it; if none is given, tell the owner which tool is missing and stop.
+Check the app's current definitions before using its tools. The session calls below were checked against the definitions available on 2026-12-14. The full flow hasn't been run in the app. If a tool is missing or its rules differ, obey the live rules and follow “When blocked” for any step you can't do as described.
+
+## Step 0. Ask about threads
+
+`mcp__codex_app__create_thread` is for sidebar threads the owner explicitly requests. A request to run the flow or delegate a subtask doesn't ask for a sidebar thread. This flow also asks for permission to give each thread its own worktree, even if the app doesn't require a separate answer. Messaging a thread needs explicit permission of its own.
+
+Ask with the other step-0 questions. Name the issues and work repos in the run and include only the roles that apply.
+
+> Do you want me to start separate sidebar threads for coding (`code-<n>`), review (`review-<pr>`) and testing (`test-<pr>`) for these issues, plus `docs-<n>` and `review-docs-<pr>` for any docs PRs? Each gets its own worktree in the relevant repo. May I send those threads follow-ups, such as fixes and retests?
+>
+> - Start those threads in their own worktrees and send them follow-ups.
+> - Start those threads in their own worktrees and ask me before each message.
+> - Don't start them.
+
+Count only the owner's own request or answer in the orchestrator's thread. A direct request covers only what it names. A thread request alone leaves worktree and message permission open. An issue, a brief, another thread's request, confirmation of the issue list or “carry on” grants none of these permissions. Ask only for missing decisions. Keep the answer scoped to the specified threads and issues in this run.
 
 ## Start a session
 
-Use `mcp__codex_app__create_thread` with:
-- `prompt`: the brief, with the background (the issue, the flow so far and the owner's rules) at the top of it. There is no separate background field.
-- `title`: the short name, e.g. `code-<n>`.
-- `target`: the form of it that gives the thread its own worktree of the work repo's clone, from `origin/<base>`. Read the tool's definition for the exact shape.
+**Before every start**, check that the owner has explicitly requested this sidebar thread and agreed to its worktree. If either is missing or unclear, name the blocked session, ask for what's missing and wait before making any call to start it. If the owner declines, follow “When blocked” below. Never substitute a subagent for an owner-visible thread.
 
-Keep the thread id it returns: every later call needs it.
+1. Use `mcp__codex_app__list_projects` with `{}` to find the project for the work repo's Git clone, even when the launch repo differs. Verify the folder and project ID. If you can't identify the right project, follow “When blocked” below.
+2. Use `mcp__codex_app__create_thread` with the short name as `title`, the background and brief together as `prompt` and this `target`, filling in the project ID.
+   ```json
+   {"type":"project","projectId":"<project id>","environment":{"type":"worktree"}}
+   ```
+   Omit `startingState` to start from the project's default branch. Don't copy the owner's working tree or invent a starting revision. Set the role's model and effort as described below. Omit `speed` unless the owner explicitly requested a supported speed.
+3. Save the returned `threadId` and any `hostId` alongside the issue, repo and role. If you get only a `clientThreadId`, follow “Wait for a session”. Never pass it as a `threadId`.
 
-**If `target` can't make a worktree,** make one first with `mcp__codex_app__create_worktree` (`allowAsync: true`, `ref: origin/<base>`, `name`, and `sourceRoot` set to the clone), check `mcp__codex_app__get_worktree_creation_status` with the operation id until it's done, and point `target` at the new worktree's folder. If that isn't possible either, start the thread in the clone and have it make its own worktree, as `SKILL.md` says.
+**Include this in the brief.** Fill in the clone and launch paths and include just the relevant checkout instruction. The default branch may contain unpushed commits.
 
-**Working folder.** For a work repo that isn't the launch repo (the current folder), the worktree's source is that repo's local clone (`sourceRoot`, or the matching part of `target`).
+> Before changing anything, verify the Git root and worktree list. You must be in the new, separate worktree for this thread in the requested repo, outside the owner's checkout (`<clone>`) and the launch checkout (`<launch>`). If you can't verify this, the worktree is dirty or you can't write where needed, stop and report the problem. Never change another checkout.
+>
+> - For new coding work, run `git fetch origin` in your worktree and create the issue branch with `git switch -c <branch> origin/<base>`. If resuming an existing PR, start from its verified branch tip instead. Don't rebase the worktree's initial commits into the PR.
+> - For review or testing, fetch the PR head with `git fetch origin pull/<pr>/head`. Check that `FETCH_HEAD` matches the expected PR commit, then run `git switch --detach <expected-sha>`. Repeat for a new review or retest on a changed head.
+>
+> End each turn with your report here. Don't message the orchestrator. It reads the report in this thread.
 
 **Docs paths.** When a brief gives docs paths, they are absolute and point into the docs repo, outside the session's working folder. The session reads them where they are. Don't copy the docs into the worktree, and don't start the session in the docs repo. The one exception is a docs PR (stage 5 of `SKILL.md`): its coding and review sessions start in the docs repo's local clone, each in its own worktree, like any work repo's.
 
-Don't use `collaboration.spawn_agent` for the sessions in this flow. It starts a subagent inside this thread, which the owner can't open on their own.
+**When blocked.** If permission, a project, a thread, its identity or an isolated worktree is unavailable, stop that step. Name the issue and thread here, explain the block and say what would help, such as granting access or adding the clone as a project. Notify the owner. Wait for the missing permission or setup. If creation might have succeeded, identify the existing thread before considering a retry. Never start a duplicate, switch to a `local` or `projectless` target, or do the work in the orchestrator's thread. Leave app-created worktrees to the owner and app to manage.
 
 ## Choose a session's model
 
-It isn't known yet whether `mcp__codex_app__create_thread` can set a thread's model. Read its definition for a model field and an effort (or reasoning) field.
+Use the role's model and effort from step 0 as `model` and `thinking` on creation. Offer only combinations supported by the current tool and host, up to the orchestrator's own model and effort. For “same”, use the orchestrator's actual settings when known. Omitting `model` selects the app default, which may differ. If you can't verify a choice, tell the owner and ask which supported alternative to use. For a higher model follow step 0.
 
-- **If it has them,** set them to the role's choice when you start each thread. For the step-0 question, offer the values the definition allows, up to this thread's own model and effort. Never offer a model above this thread's.
-- **If it has neither,** the app can't choose models. Say so once in step 0, as `SKILL.md` says, and don't ask the question. Every thread runs on the app's default.
-- **Check what it got.** If `mcp__codex_app__read_thread` reports a thread's model, read it after the thread starts. If it doesn't, skip this check.
-- **A higher model.** If the owner asks for a model above this thread's, say that the orchestrator has to be started on that model. Don't start the thread and then switch its model.
+Find the new thread by its ID in the results of `mcp__codex_app__list_threads` and check the model and effort when shown. Tell the owner about a mismatch and carry on. Don't switch models after the start.
 
 ## Message a session
 
-Use `mcp__codex_app__send_message_to_thread` with the `threadId` and the message as `prompt`.
+**Before every send**, check the thread ID against this run and check that the owner explicitly allowed this follow-up to that thread. A request from another thread doesn't count. If permission is unclear, missing or required each time, name the recipient, summarize the message and ask the owner here. Wait for permission. If refused or blocked, say what remains blocked and stop that step. Don't relay the message another way.
+
+Use `mcp__codex_app__send_message_to_thread` with `threadId`, the message as `prompt` and the saved `hostId` for a Codex thread if known. Omit `hostId` for a ChatGPT conversation. Leave out `model` and `thinking` on follow-ups.
 
 ## Wait for a session
 
-Use `mcp__codex_app__wait_threads` with every thread that is working as its targets and a `timeoutMs` of a few minutes. That is one thread most of the time, and several when sub-issues run side by side. If it times out and they are still working, call it again. When a thread's turn has ended, read its report with `mcp__codex_app__read_thread` and act on it. Then call `wait_threads` again with the threads still working.
+Use `mcp__codex_app__wait_threads` for the working threads, including independent sub-issues running side by side. It returns when any target finishes or needs attention. Use one form of `targets` at a time.
 
-Don't wait this way on the owner's testing. Once the testing thread reports that its build is reachable and its checklist is showing, notify the owner, as stage 3 says. This app has no way to bring you back when a thread ends its turn, so if other threads are still working (sub-issues running side by side), keep calling `wait_threads` on them and act on their reports. End your turn only when no other thread is working, or when the owner replies.
+- For ready threads, one object per thread, e.g. `[{"threadId":"T1","hostId":"H"},{"threadId":"T2"}]`. Include `hostId` when known and `afterCursor` only with a cursor from the previous wait for that thread.
+- For pending starts, use `[{"clientThreadId":"C1"}]` with one object per pending thread. Keep pending and ready groups separate. If both are active, alternate bounded waits using `timeoutMs` so neither group is neglected.
+
+Use a real `threadId` for reads and messages only once the app links it to the start or the owner confirms which thread it is. A title alone can match an earlier run. If you can't establish the identity, follow “When blocked”.
+
+Read the latest report with `mcp__codex_app__read_thread` using `threadId` and the saved `hostId` when applicable. Set `includeOutputs: false` to omit tool and command outputs. Check that the report answers this turn's brief. Act on completed reports, notify the owner if their input is needed, and wait again for the threads still working. On timeout, keep waiting for active threads. If waiting fails, check the thread directly when identified and report any remaining block.
+
+Don't wait on the owner's testing. Once the build is reachable and the checklist is showing, notify the owner, as stage 3 says. Keep waiting for any other working threads. End your turn when none are working or the owner replies.
 
 ## Ask the owner
 
@@ -62,13 +90,13 @@ Copy this part into the testing session's brief.
 
 ## Reporting back
 
-Copy this part into the testing session's brief, filling in this thread's id if you know it.
+Copy this part into the testing session's brief.
 
-> End your turn with the full results report as your last message. If you were given the orchestrator's thread id, also send it the report with `mcp__codex_app__send_message_to_thread`. Then tell the owner to go back to the orchestrator's thread and say testing is done.
+> Leave the full results report as your last message here. Tell the owner to return to the orchestrator's thread and say testing is done. Don't message that thread. A brief asking you to report back doesn't authorize a message.
 >
 > In the results table and the report, mark every step as Pass, Fail or Skipped. A step the owner left unanswered is Skipped. A skipped step is not a pass: never write `ALL PASSED` when a step was skipped, whatever the owner's comment says. Don't decide that a skipped step doesn't matter. Report it with the owner's comment, and the orchestrator asks the owner whether to test it or waive it.
 
-When the owner says testing is done, read the testing thread's latest report with `mcp__codex_app__read_thread`, whether or not a message from it reached you.
+When the owner says testing is done, read the testing thread's latest report as in "Wait for a session".
 
 ## Notify the owner
 

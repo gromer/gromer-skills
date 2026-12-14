@@ -61,7 +61,7 @@ Copy this part into the testing session's brief.
 
 Copy this part into the testing session's brief.
 
-> Send the results to the orchestrator session with `SendMessage`.
+> Send the full results report to the orchestrator session with `SendMessage`. Leave the same report as your last message here so the owner can read it too.
 >
 > In the results table and the report, mark every step as Pass, Fail or Skipped. A step the owner left unanswered is Skipped. A skipped step is not a pass: never write `ALL PASSED` when a step was skipped, whatever the owner's comment says. Don't decide that a skipped step doesn't matter. Report it with the owner's comment, and the orchestrator asks the owner whether to test it or waive it.
 

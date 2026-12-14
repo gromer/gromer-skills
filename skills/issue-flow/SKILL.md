@@ -126,6 +126,7 @@ Do this once for each work repo, and keep the facts per repository.
    - **Test data:** only if the project keeps data of the owner's. A separate copy of their real data (recommended), separate empty data, or their real data.
    - **Owner testing:** only if none of the issue's check-off steps are things a person does by hand. Ask whether to skip stage 3 for that issue.
    - **Docs:** only when at least one issue has a docs repo. When a PR changes something the docs describe, what should happen: open a docs PR, file a follow-up issue in the docs repo, or do nothing? (Default: file a follow-up issue.) Ask this once; the answer holds for every issue in the run. If the first docs repo only turns up when you learn a later issue's project, ask it then.
+   - **Sessions.** If the app guide calls for permission to start sessions, give them worktrees or message them, ask its question here for the issues in this run.
    - **Sub-session models:** the model and effort for coding, review and testing. The default for each is "same as this session". Offer only what your app guide says the app can give a new session, and never a model above this session's own. Skip a role the request or the project facts already set, and skip the whole question when all three are set. If the app can't choose models at all, don't ask: say once that sub-sessions run on the app's default and that the owner can switch each one in the app.
    - **Issue list:** on every run. Show every resolved issue, in order, as `repo#n: title` (e.g. `api#12: Add rate limits`), and ask them to confirm the list. When an issue's work repo differs from its issue repo, add it after an arrow (e.g. `infra-ops#41: Rotate the certificates → cluster-apps`). Show each parent issue as a heading, with its sub-issues numbered under it in run order (see "Parent issues"). Under it, list the closed ones as already done, mark each moved one with its reason, and show each nested parent as a smaller heading in its place, marked expanded, with its sub-issues under it. The numbers run on through nested parents. If a parent has no open sub-issues left, show it as all done and ask whether to close it. For example:
 
@@ -162,9 +163,9 @@ Start every session in this flow the way your app guide says: a new session of i
 
 **Model.** Start each session on its role's model and effort, set the way your app guide says. Once it has started, check the model it got the way the guide says. If that differs from the one chosen, tell the owner in one line and carry on. Don't stop the flow for it.
 
-**Working folder.** Start every session in the work repo's local clone. If the work repo isn't the current folder, use the option your app guide gives for the working folder. If it has none, start the session without a worktree and tell it in its brief to make its own worktree in the clone first (`git -C <clone> fetch origin && git -C <clone> worktree add <clone>-<name> -b <branch> origin/<base>`), work only there, and remove it when you say the issue is done. Put the work repo (`<owner>/<repo>`) and the issue reference in every brief, and tell the session to name the repository in every `gh` command.
+**Working folder.** Start every session in the work repo's local clone. If the work repo isn't the current folder, use the option your app guide gives for the working folder. If that option is missing, start a session without a worktree only when the guide allows it and you have the required permissions. In that case tell the session in its brief to make its own worktree first (`git -C <clone> fetch origin && git -C <clone> worktree add <clone>-<name> -b <branch> origin/<base>`), work only there, and remove it when you say the issue is done. Put the work repo (`<owner>/<repo>`) and the issue reference in every brief, and tell the session to name the repository in every `gh` command.
 
-**When the app won't start it.** If the app refuses to start a session, follow your app guide. If it has nothing for the case, notify the owner and wait. Never do a session's work in this session instead.
+**When a session is blocked.** Check the app guide's permissions before starting or messaging a session. If permission is missing, the app refuses or the session can't get an isolated worktree, follow the guide's fallback only if allowed. Otherwise stop that step, notify the owner which session is blocked and why, and say what permission or access would unblock it. Wait for that before continuing. Never do the session's work here or in the owner's checkout.
 
 **Waiting.** After you start or message a session, wait for its report the way your app guide says. The one exception is owner testing, which can take hours: see stage 3.
 
@@ -172,7 +173,7 @@ Start every session in this flow the way your app guide says: a new session of i
 
 Start it (name e.g. `code-<n>`). The brief must include:
 - The issue reference and title. Tell it to read the issue in full and treat its acceptance criteria and check-off steps as the spec.
-- Start from the latest `origin/<base>`: fetch and rebase. Name the merged PRs it builds on and the files or pieces to reuse.
+- Fetch first. Start a new branch from the latest `origin/<base>`. For existing work, rebase only the issue's branch. Name the merged PRs it builds on and the files or pieces to reuse.
 - What's in scope, and what's explicitly not (name follow-up issues that are out of scope).
 - **Tests:** the project's test commands and setup, copied from the project facts, including how to keep its test run separate from other sessions' and from the owner's running app.
 - **Docs,** only when there is a docs repo: the absolute paths of the docs you picked for this issue, as read-only context. It reads them before it starts, and makes no changes in the docs repo.
@@ -241,7 +242,7 @@ Its brief:
     Above the result line come one line per failure (what was done, what the owner saw, and their comment) and one line per skipped step (what the step checks, and the owner's comment). The report includes any follow-up ideas the owner mentioned that aren't failures.
   - It doesn't decide whether a skipped step matters, and it doesn't take a comment such as "not needed" as the owner waiving the step. It reports the skip and the comment, and you ask the owner.
   - Keep the test copy running until you say a retest is done or not needed, then ask the owner before removing it. With real data there's no copy: never remove anything of the owner's.
-- **Retests:** pull the updated branch, rebuild only the test copy, and show a form with only the requested steps. The results table and the report cover those steps, with the same result line.
+- **Retests:** fetch and check out the updated PR commit, rebuild only the test copy, and show a form with only the requested steps. The results table and the report cover those steps, with the same result line.
 
 Loop:
 - **FAILURES:** send them to the coding session (fix, push, top-level PR reply). Tell the testing session to keep the copy running. Run the review loop again on the new commits. Once that review is clean, message the testing session to retest only the failed steps, and **notify the owner**.
@@ -298,7 +299,7 @@ Run stages 1, 2 and 4 again with the docs repo as the work repo: learn it as a p
 A notification is one short line that leads with what the owner should do. Send one when:
 - testing or a retest is ready
 - a decision is needed
-- a new session needs the owner's reply here before it can start (see "When the app won't start it")
+- a session needs the owner's reply or permission (see "When a session is blocked")
 - something is blocked or failed in a way you can't route
 - a PR is ready for them to merge (for a docs PR, say that it goes in after its code PR)
 - each issue is done
