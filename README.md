@@ -11,7 +11,7 @@ work. The "Works in" column below says where each skill works.
 | Skill | What it does | Works in | Upload to the Claude apps |
 |---|---|---|---|
 | [context-audit](skills/context-audit/SKILL.md) | Audits what a coding agent session loads before the first prompt (instruction files, MCP tools, skills, plugins, hooks), splits it into global and per-repo items, and recommends cuts with an estimated token saving. | Claude Code: the CLI, the desktop app's Code tab and the IDE extensions. GitHub Copilot: the Copilot CLI and agent mode in VS Code. In Codex it audits only the repo's instruction files until its guide is added. See the [context-audit README](skills/context-audit/README.md). | Yes. An uploaded copy also loads in the desktop app's Code tab, where it works. In chat it can't read your config, so it can't audit. |
-| [issue-flow](skills/issue-flow/SKILL.md) | Takes GitHub issues from plan to merged PR by running coding, review and owner-testing sessions as an orchestrator. | The Claude, ChatGPT and GitHub Copilot desktop apps (it needs an app's session tools). Not their command-line tools. See [issue-flow notes](#issue-flow-notes). | No. Install it with the GitHub CLI or as a plugin instead; see [In the Claude apps](#in-the-claude-apps-claudeai-and-desktop). |
+| [issue-flow](skills/issue-flow/SKILL.md) | Takes GitHub issues from plan to merged PR as an orchestrator, by running coding and review workers and an owner-testing session. In the Claude app, coding and review run as sub-agents. | The Claude, ChatGPT and GitHub Copilot desktop apps (it needs an app's session tools). Not their command-line tools. See [issue-flow notes](#issue-flow-notes). | No. Install it with the GitHub CLI or as a plugin instead; see [In the Claude apps](#in-the-claude-apps-claudeai-and-desktop). |
 
 ## Install
 
@@ -146,10 +146,14 @@ Adding this repository as a marketplace does neither.
 For how to install and run the skill, prepare a project, and receive
 notifications, see the [issue-flow README](skills/issue-flow/README.md).
 
-You can set the model and effort of its coding, review and testing sessions in
-your `/issue-flow` request or in the project's `AGENTS.md` or `CLAUDE.md`, for
-example `issue-flow sub-sessions: coding opus-5.5 high, review sonnet-5.5 medium, testing same`.
-It never goes above the orchestrator's own model. See the
+Each role runs in a worker: a session, or in the Claude app a sub-agent for
+coding and review. You can set the model and effort of its coding, review and
+testing workers in your `/issue-flow` request or in the project's `AGENTS.md`
+or `CLAUDE.md`, for example
+`issue-flow workers: coding opus-5.5 high, review sonnet-5.5 medium, testing same`.
+It never goes above the orchestrator's own model. To run coding or review in a
+session instead of a sub-agent, say so in the request (`coding in a session`)
+or add a line such as `issue-flow workers: coding in a session`. See the
 [issue-flow README](skills/issue-flow/README.md#prepare-your-project).
 
 Given a parent issue, it runs the parent's open sub-issues in order, honouring

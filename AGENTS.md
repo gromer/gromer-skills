@@ -119,19 +119,22 @@ can't be uploaded carries no zip. Today `context-audit` gets a zip and
   it costs the skill its upload zip.
 
 `issue-flow` is written for three desktop apps at once. `SKILL.md` holds the
-flow and names seven abstract actions (start a session, choose a session's
-model, message a session, wait for a session, ask the owner, show a form, notify
-the owner) without saying which tool does each. Each file in
-`skills/issue-flow/references/` is one app's guide: it maps those actions to
-that app's tools.
+flow and names seven abstract actions (start a worker, choose a worker's
+model, message a worker, wait for a worker, ask the owner, show a form, notify
+the owner) without saying which tool does each. A worker is a session or a
+sub-agent. `SKILL.md` leaves which kind each role gets to the guides, apart
+from owner testing, which is always a session. Each file in `skills/issue-flow/references/` is one app's guide: it says
+which kind of worker each role runs in, and maps those actions to that app's
+tools. Today the Claude guide runs coding and review as sub-agents and testing
+as a session, and the ChatGPT and Copilot guides run every role in a session.
 
 The one place `SKILL.md` names app tools is the table in its "Which app" step,
 which uses them to tell the apps apart and pick the guide. Leave that table in
 place, and keep app-specific tool names out of the rest of `SKILL.md`.
 
-The three guides also share sections beyond the seven actions: "Test-build
-credential boundary", "Reporting back", "Check CI" and "Naming sessions to the
-owner". When the flow gains or changes an action, or one of these shared
+The three guides also share sections beyond the seven actions: "Which kind of
+worker", "Test-build credential boundary", "Reporting back", "Check CI" and
+"Naming sessions to the owner". When the flow gains or changes an action, or one of these shared
 sections changes, update all three guides.
 
 `context-audit` has the same shape for a different reason: each coding agent

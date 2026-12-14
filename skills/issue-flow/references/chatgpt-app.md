@@ -4,6 +4,10 @@ How to do the seven things `SKILL.md` names, in the ChatGPT desktop app, where a
 
 Check the app's current definitions before using its tools. The session calls below were checked against the definitions available on 2026-12-14. The full flow hasn't been run in the app. If a tool is missing or its rules differ, obey the live rules and follow “When blocked” for any step you can't do as described.
 
+## Which kind of worker
+
+Every role runs in a session (a thread here), so each "session" below is a worker in `SKILL.md`'s terms, and the override that puts a role in a session has no effect.
+
 ## Step 0. Ask about threads
 
 `mcp__codex_app__create_thread` is for sidebar threads the owner explicitly requests. A request to run the flow or delegate a subtask doesn't ask for a sidebar thread. This flow also asks for permission to give each thread its own worktree, even if the app doesn't require a separate answer. Messaging a thread needs explicit permission of its own.
