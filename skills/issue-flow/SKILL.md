@@ -174,7 +174,7 @@ Start every worker in this flow the way your app guide says, in its own worktree
 
 **Waiting.** After you start or message a worker, wait for its report the way your app guide says. The one exception is owner testing, which can take hours: see stage 3.
 
-**A lost worker.** If you can no longer message a worker, or it answers without the context of its earlier turns, start a new one for the same role. Give it the same brief plus the PR's state: its link, its branch, its latest commit and its open review comments. A new coding worker works on the PR's existing branch instead of starting a new one. A new review worker reviews the whole diff, not only what changed since the last review. Tell the owner in one line that you replaced it, then carry on.
+**A lost worker.** This is for sub-agents only. If you can no longer message a sub-agent, or it answers without the context of its earlier turns, start a new sub-agent for the same role. Give it the same brief plus the PR's state: its link, its branch, its latest commit and its open review comments. A new coding worker works on the PR's existing branch instead of starting a new one. A new review worker reviews the whole diff, not only what changed since the last review. Tell the owner in one line that you replaced it, then carry on. When a session can't be reached, including the testing session, don't replace it: follow "When a worker is blocked".
 
 ## 1. Coding worker
 
@@ -326,7 +326,7 @@ The script is the owner's, and they chose where it sends. Put only the short lin
 
 - Every claim a worker makes is its report, not proof. Check PRs, commits, comments and CI on GitHub before telling the owner something is done.
 - Name the repository in every `gh` command you run or put in a brief.
-- Send follow-ups to the worker that has the context. Don't start a new one, unless it is lost (see "A lost worker"). Name a worker the way your app guide says, so the owner can find it.
+- Send follow-ups to the worker that has the context. Don't start a new one, unless it is a sub-agent that is lost (see "A lost worker"). Name a worker the way your app guide says, so the owner can find it.
 - Keep the owner's messages short. Lead with what changed and what you need from them.
 
 ## Owner's rules (put them in every brief)

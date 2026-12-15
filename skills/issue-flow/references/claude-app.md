@@ -33,9 +33,9 @@ Use the `Agent` tool with:
 - `isolation: "worktree"`, so it gets its own worktree of this session's repository. The worktree may be cut from this session's checkout rather than the latest `origin/<base>`, so the brief's "fetch first" step matters.
 - The role's `model` and `effort` (see "Choose a worker's model").
 
-Keep the agent id the result gives, with the issue, repo and role. You message the sub-agent by it. The sub-agent runs in the background.
+Keep the agent id the result gives, with the issue, repo and role. You message the sub-agent by it. The sub-agent runs in the background. When it finishes, its note gives the path and branch of its worktree (e.g. `.claude/worktrees/agent-<id>` and `worktree-agent-<id>`; its PR is on the branch it made inside that worktree). Keep that path with the agent id: it is the only worktree you may later remove for it.
 
-**Working folder.** If the work repo isn't the launch repo (the current folder), `isolation: "worktree"` would give a worktree of the wrong repository. Leave `isolation` out and have the sub-agent make its own worktree in the work repo's clone, as `SKILL.md` says.
+**Working folder.** If the work repo isn't the launch repo (the current folder), `isolation: "worktree"` would give a worktree of the wrong repository. Leave `isolation` out and have the sub-agent make its own worktree in the work repo's clone, as `SKILL.md` says, at a path you give in its brief. Keep that path. Whether the app's command sandbox lets a sub-agent make and write a worktree in another clone hasn't been checked. If it reports that it can't, follow "When a worker is blocked" in `SKILL.md`: notify the owner, and don't do the work in this session.
 
 ### A session
 
@@ -76,7 +76,7 @@ Never call `mcp__ccd_session_mgmt__set_session_model` in this flow, on this sess
 
 Use `SendMessage` with `to` set to the worker's id: the agent id from `Agent` for a sub-agent, the session id for a session. Never a session's name.
 
-A message to a sub-agent that has finished resumes it with its earlier context, and its next report comes back the same way as its first. That has been seen within one run. It hasn't been checked after hours, after an app restart, or after this session's context has been summarised. If the send fails, or the sub-agent answers without knowing its earlier work, it is lost: follow "A lost worker" in `SKILL.md`.
+A message to a sub-agent that has finished resumes it, and its next report comes back the same way as its first. In one run, a coding sub-agent that had finished was resumed this way by its agent id minutes later, with its earlier context. It hasn't been checked after hours, after an app restart, or after this session's context has been summarised. If the send fails, or the sub-agent answers without knowing its earlier work, it is lost: follow "A lost worker" in `SKILL.md`.
 
 ## Wait for a worker
 
@@ -121,7 +121,7 @@ Use `PushNotification`. The app has its own, so the owner's notify script isn't 
 
 ## Remove a sub-agent's worktree
 
-The app removes a sub-agent's worktree on its own only when the sub-agent changed nothing in it. A coding sub-agent's worktree has commits, so it is left behind. After the PR is merged (stage 4 step 5 of `SKILL.md`), find the worktrees with `git -C <clone> worktree list` and remove each sub-agent's with `git -C <clone> worktree remove <path>`. If it has uncommitted changes, don't force it: ask the owner. If the app's command sandbox blocks the removal, use the app's approval for that one command, since it changes only the repository's own worktree list.
+The app removes a sub-agent's worktree on its own only when the sub-agent changed nothing in it. A coding sub-agent's worktree has commits, so it is left behind. After the PR is merged (stage 4 step 5 of `SKILL.md`), remove each of this issue's sub-agent worktrees by the path you kept for it: `git -C <clone> worktree remove <kept path>`. Remove only a kept path. Never pick a worktree from `git worktree list` alone, and never remove the owner's checkout, this session's own worktree or any other worktree. If you have no kept path for a sub-agent, tell the owner instead. If it has uncommitted changes, don't force it: ask the owner. If the app's command sandbox blocks the removal, use the app's approval for that one command, since it changes only the repository's own worktree list.
 
 ## Naming sessions to the owner
 
