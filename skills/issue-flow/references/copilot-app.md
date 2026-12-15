@@ -4,6 +4,10 @@ How to do the seven things `SKILL.md` names, in the GitHub Copilot app.
 
 The tool and parameter names below come from the app's own list of its tools, and haven't been tried in a full run. Before the first call to each tool, read its definition as your app shows it. Where the definition differs from this file, follow the definition. If a tool named here is missing, use the fallback given for it; if none is given, tell the owner which tool is missing and stop.
 
+## Which kind of worker
+
+Every role runs in a session, so each "session" below is a worker in `SKILL.md`'s terms, and the override that puts a role in a session has no effect.
+
 ## Start a session
 
 Use `create_session` with:

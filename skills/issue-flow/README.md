@@ -1,16 +1,21 @@
 # issue-flow
 
-`issue-flow` takes one or more GitHub issues through a coding session, a review
-loop, owner testing, CI, and merge. It uses separate sessions for coding, review,
-and testing, and asks you to check the result before it merges. It can work on
-issues from another repository when the issue or project instructions identify
-the repository where the PR belongs.
+`issue-flow` takes one or more GitHub issues through coding, a review loop,
+owner testing, CI, and merge. Each role runs in a separate worker: a session
+you can open in the app, or a sub-agent that reports back to the orchestrator.
+In the Claude app, coding and review run as sub-agents, so review starts as
+soon as coding reports and only the testing session shows in the sidebar. In
+the ChatGPT and GitHub Copilot apps, every role runs in a session. Owner
+testing is always a session, and the flow asks you to check the result before
+it merges. It can work on issues from another repository when the issue or
+project instructions identify the repository where the PR belongs.
 
 ## Install and run
 
 This skill needs session tools in the **Claude, ChatGPT, or GitHub Copilot desktop
 app**. It does not run in their command-line tools. The
-[Claude](references/claude-app.md) guide has been used for real runs. The
+[Claude](references/claude-app.md) guide has been used for real runs, though
+not yet with coding and review as sub-agents from start to merge. The
 [ChatGPT](references/chatgpt-app.md) and
 [GitHub Copilot](references/copilot-app.md) guides have not been through a full
 run. The three-app flow has not had a full run since those guides were added.
@@ -53,8 +58,8 @@ and run the flow from there on issues that live in the code repos, for example
 `/issue-flow api#12`. The flow then treats the launch repo as the **docs repo**.
 It reads the docs repo's `AGENTS.md` or `CLAUDE.md` on every run, puts the
 platform-wide rules it finds there in every brief, picks the docs that bear on
-the issue, and gives their paths to the coding and review sessions as read-only
-context. The review session checks the change against them.
+the issue, and gives their paths to the coding and review workers as read-only
+context. The review worker checks the change against them.
 
 A change can also leave the docs out of date. When there is a docs repo, the
 flow asks you once, at the start, what to do about that: open a docs PR, file a
@@ -62,9 +67,9 @@ follow-up issue in the docs repo, or do nothing. Unless you say otherwise, it
 files a follow-up issue. Each review report then ends with
 `DOCS: NO CHANGE NEEDED` or `DOCS: OUT OF DATE (<files>)`, with a line per file
 saying what no longer matches. A follow-up issue links the code PR. A docs PR
-gets its own coding session and review loop in the docs repo, has no owner
+gets its own coding worker and review loop in the docs repo, has no owner
 testing, links the code PR, and is never merged before it. Those docs PR
-sessions are the only ones that change anything in the docs repo.
+workers are the only ones that change anything in the docs repo.
 
 The docs repo's instruction file can say where each code repo's local clone is.
 For example:
@@ -88,7 +93,7 @@ repository's name, then asks you.
 
 When you launch from the code repo the work happens in, its instruction file
 can name the docs repo and its local path, and the flow gives the coding and
-review sessions the docs in the same way. Platform-wide rules are read only
+review workers the docs in the same way. Platform-wide rules are read only
 from the launch repo's instruction file, so the docs repo's own rules don't
 reach the briefs in that case. With no docs repo named there, the flow runs
 without any docs steps and asks nothing about docs.
@@ -118,21 +123,36 @@ date.
 On every run it shows the issues it resolved, each as `repo#n: title`, and asks
 you to confirm the list. Other questions you already answered are skipped.
 
-You can choose the model and effort for each kind of sub-session: coding,
-review and testing. Name them after the issues in your `/issue-flow` request
-(for example `/issue-flow 12 review on sonnet`), or in the project's
+You can choose the model and effort for each role's worker: coding, review and
+testing. Name them after the issues in your `/issue-flow` request (for example
+`/issue-flow 12 review on sonnet`), or in the project's `AGENTS.md` or
+`CLAUDE.md`:
+
+```markdown
+issue-flow workers: coding opus-5.5 high, review sonnet-5.5 medium, testing same
+```
+
+An older `issue-flow sub-sessions:` line works the same way. The request wins
+over the instruction file. For a role set in neither, the flow asks you at the
+start, with "same as this session" as the default. It never offers a model
+above the one the orchestrator runs on: to use a higher one, start the
+orchestrator on it. Where the app can't choose a worker's model, the flow says
+so once and doesn't ask, and you can switch each session in the app. In the
+Claude app a sub-agent takes a model family, such as `sonnet`, rather than an
+exact version, and the flow can't read back which model a sub-agent got.
+
+In the Claude app you can also put coding or review back in a session of its
+own, for example to watch it in the sidebar. Say so after the issues in your
+request (`/issue-flow 12 coding in a session`), or add a line to the project's
 `AGENTS.md` or `CLAUDE.md`:
 
 ```markdown
-issue-flow sub-sessions: coding opus-5.5 high, review sonnet-5.5 medium, testing same
+issue-flow workers: coding in a session
 ```
 
-The request wins over the instruction file. For a kind set in neither, the flow
-asks you at the start, with "same as this session" as the default. It never
-offers a model above the one the orchestrator runs on: to use a higher one,
-start the orchestrator on it. Where the app can't choose a sub-session's
-model, the flow says so once and doesn't ask, and you can switch each session
-in the app.
+The request wins over the instruction file, and both win over the app's
+default. In the ChatGPT and GitHub Copilot apps every role is already a
+session, so this changes nothing there. Owner testing is always a session.
 
 ## Notifications
 
